@@ -1,0 +1,22 @@
+@import "tailwindcss";
+@import "maplibre-gl/dist/maplibre-gl.css";
+
+:root {
+  --paper: #f6efe4;
+  --ink: #2b1c12;
+  --brick: #b23a2f;
+  --olive: #6b7f3b;
+  --gold: #d4a054;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans), sans-serif;
+}
+
+.maplibregl-popup-content {
+  font-family: var(--font-sans), sans-serif;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
