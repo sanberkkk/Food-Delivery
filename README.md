@@ -5,7 +5,6 @@ Ankara için **haftalık ev yemeği aboneliği** prototipi. Klasik yemek sipari�
 ## Çalıştırma
 
 ```bash
-cd /Users/sanberk96/Desktop/food_delivery
 npm install
 npm run dev
 ```
