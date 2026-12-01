@@ -1,6 +1,7 @@
 # YemekKapımda — tam yığın prototip
 
-// TODO: Istanbul
+// TODO: Istanbul - change Ankara!
+
 Ankara için **haftalık Anadolu ev yemeği aboneliği**. Akış: tercih topla → H3 ile hub'a bağla → hub başına az çeşitli, alerjen-güvenli 5 günlük menü üret → mutfağa porsiyon listesi ver.
 
 Bu sürüm, teknik yapılandırma belgesindeki (`docs/YemekKapimda_teknik_yapilandirma.pdf`) mimarinin çalışan prototipidir. Önceki tek-süreçli Next.js demosunun eski README'si `docs/README.old.md` içindedir.
