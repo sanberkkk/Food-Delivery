@@ -1,0 +1,59 @@
+# YemekKapımda — tam yığın: PostgreSQL+PostGIS+h3-pg, Python optimizer, Spring Boot API, Next.js web.
+# Çalıştırma:  docker compose up --build      → http://localhost:3000
+name: yemekkapimda
+
+services:
+  db:
+    build: ./db
+    environment:
+      POSTGRES_DB: yemekkapimda
+      POSTGRES_USER: yk
+      POSTGRES_PASSWORD: yk
+    ports:
+      - "5432:5432"
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U yk -d yemekkapimda"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  optimizer:
+    build: ./optimizer
+    ports:
+      - "8000:8000"
+    # Yatay ölçek: docker compose up --scale optimizer=3 (portu kaldırıp API'yi bir yük dengeleyiciye yönlendirerek)
+
+  api:
+    build: ./api
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/yemekkapimda
+      DB_USER: yk
+      DB_PASSWORD: yk
+      OPTIMIZER_URL: http://optimizer:8000
+      OPTIMIZER_TIME_LIMIT_SEC: "10"
+      JOB_CONCURRENCY: "4"
+      YK_DEMO_MODE: "true"
+      YK_CORS_ORIGINS: http://localhost:3000
+      # KVKK: üretimde gizli yönetiminden gelmeli. Bu değer yalnızca demo içindir.
+      YK_HEALTH_KEY: ZGV2LW9ubHkta2V5LWRvLW5vdC11c2UtaW4tcHJvZCE=
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      optimizer:
+        condition: service_healthy
+
+  web:
+    build: ./web
+    environment:
+      API_URL: http://api:8080
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+volumes:
+  dbdata:

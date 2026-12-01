@@ -1,0 +1,48 @@
+server:
+  port: 8080
+  shutdown: graceful
+
+spring:
+  application:
+    name: yemekkapimda-api
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/yemekkapimda}
+    username: ${DB_USER:yk}
+    password: ${DB_PASSWORD:yk}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+  flyway:
+    enabled: true
+  jackson:
+    default-property-inclusion: non_null
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+
+yk:
+  optimizer-url: ${OPTIMIZER_URL:http://localhost:8000}
+  # Hub başına toplam çözüm süresi (sn); gün başına süre = bu / gün sayısı
+  optimizer-time-limit-sec: ${OPTIMIZER_TIME_LIMIT_SEC:10}
+  optimizer-workers: ${OPTIMIZER_WORKERS:2}
+  # Aynı anda kaç hub işinin çözüleceği (iş kuyruğu tüketicisi)
+  job-concurrency: ${JOB_CONCURRENCY:4}
+  job-max-attempts: 3
+  # Haftalık kilit: her gün 23:59'da kontrol edilir; cutoff_at geçtiyse DRAFT -> LOCKED
+  cutoff-cron: "0 59 23 * * *"
+  zone: Europe/Istanbul
+  # KVKK: sağlık verisi (alerji) için AES-256 anahtarı, base64 (32 bayt). Üretimde gizli yönetimden gelir.
+  health-key: ${YK_HEALTH_KEY:ZGV2LW9ubHkta2V5LWRvLW5vdC11c2UtaW4tcHJvZCE=}
+  health-key-version: 1
+  # Demo modu: sıfırlama ve elle durum geçişleri için uç noktaları açar
+  demo-mode: ${YK_DEMO_MODE:true}
+  cors-origins: ${YK_CORS_ORIGINS:http://localhost:3000}
+  variety-penalty: 40
+  max-repeat: 2

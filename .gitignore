@@ -1,43 +1,27 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# dependencies
-/node_modules
-/.pnp
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
-
-# testing
-/coverage
-
-# next.js
-/.next/
-/out/
-
-# production
-/build
-
-# misc
-.DS_Store
+# Ortam / gizli dosyalar (asla commit edilmez)
+.env
+.env.*
+!.env.example
 *.pem
+*.key
 
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
+# İşletim sistemi ve editör
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml
 
-# env files (can opt-in for committing if needed)
-.env*
+# Derleme çıktıları ve bağımlılıklar
+node_modules/
+web/.next/
+web/next-env.d.ts
+web/public/maplibre-gl-worker.mjs
+api/target/
+__pycache__/
+.pytest_cache/
+.venv/
+*.pyc
 
-# vercel
-.vercel
-
-# typescript
-*.tsbuildinfo
-next-env.d.ts
-
-/data/db.json
+# Eski JSON demo verisi
+web/data/

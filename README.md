@@ -1,27 +1,104 @@
-# YemekKapımda
+# YemekKapımda — tam yığın prototip
 
-Ankara için **haftalık ev yemeği aboneliği** prototipi. Klasik yemek siparişi değil: tercih topla → H3 ile huba bağla → az çeşitli menü üret → mutfağa porsiyon listesi ver.
+Ankara için **haftalık Anadolu ev yemeği aboneliği**. Akış: tercih topla → H3 ile hub'a bağla → hub başına az çeşitli, alerjen-güvenli 5 günlük menü üret → mutfağa porsiyon listesi ver.
+
+Bu sürüm, teknik yapılandırma belgesindeki (`docs/YemekKapimda_teknik_yapilandirma.pdf`) mimarinin çalışan prototipidir. Önceki tek-süreçli Next.js demosunun eski README'si `docs/README.old.md` içindedir.
 
 ## Çalıştırma
 
 ```bash
-npm install
-npm run dev
+docker compose up --build
 ```
 
-Tarayıcı: [http://localhost:3000](http://localhost:3000)
+| Servis | Adres | Ne yapar |
+|---|---|---|
+| web | http://localhost:3000 | Next.js 16 (React 19) arayüzü, PWA manifest |
+| api | http://localhost:8080 | Spring Boot 3.3 / Java 21 — iş kuralları, durum makinesi, iş kuyruğu |
+| optimizer | http://localhost:8000/docs | FastAPI + Google OR-Tools CP-SAT — menü ve hub yeri (MCLP) |
+| db | localhost:5432 (yk/yk) | PostgreSQL 16 + PostGIS + h3-pg |
 
-Docker gerekmez. Veri `data/db.json` içinde SQLite’siz JSON olarak tutulur; ilk açılışta 2 hub ve sentetik Ankara talebi üretilir.
+İlk açılışta API, Flyway ile şemayı kurar ve `api/src/main/resources/seed/ankara.json`'dan 2 hub, 5 aday mutfak, 16 yemek, 14 alerjen ve 123 sentetik Ankara kullanıcısı yükler.
 
-## Sunum akışı
+Uçtan uca duman testi (compose ayaktayken):
 
-1. **Özet** — modelin cümlesi
-2. **H3 harita** — talep hücreleri, hub halkaları, Sincan’daki boşluk. Haritaya tıklayınca bekleme listesi pini
-3. **Tercihler** — Ayşe Demir (süt alerjisi, ağır) / Mehmet Kaya (gluten)
-4. Üstten **Haftalık optimizasyonu çalıştır**
-5. **Mutfak** — her hub için çeşit + porsiyon
-6. **Haftalık menü** — kullanıcı sadece o hub menüsünden değişir
+```bash
+./scripts/smoke.sh
+```
 
-## Docker ne zaman?
+### Sunum akışı
 
-Şimdi değil. PDF’deki tam yığın (PostgreSQL + PostGIS + h3-pg, Spring, OR-Tools) için sonra Docker Compose eklenir. Bu parça sunum için kasıtlı olarak tek komutla ayağa kalkacak şekilde kesildi.
+1. **Özet** — sayılar ve yemek kataloğu (alerjenler malzemeden türetilir).
+2. **H3 harita** — res 8 talep hücreleri, hub halkaları (`gridDisk`), kapsanmayan talep. **MCLP** ile Sincan/Etimesgut gibi adaylardan en iyisini CP-SAT seçer. Haritaya tıklamak bekleme listesine pin düşer.
+3. **Tercihler** — Ayşe Demir (süt, ağır alerji) / Mehmet Kaya (gluten). 14 alerjen, KVKK açık rıza kutusu.
+4. Üst çubuk: **Cut-off: kilitle ve optimize et** → hafta `LOCKED`, hub başına iş kuyruğa girer; sayfa kendini yeniler.
+5. **Operasyon** — işler, çözücü istatistikleri (profil sayısı, kalite %, süre), bağımsız güvenlik doğrulaması, durum geçiş kaydı.
+6. **Haftalık menü** — 5 gün; değişim penceresinde yalnızca o günün hub menüsündeki güvenli yemeklere geçiş.
+7. **Mutfak** — hub × gün porsiyon listesi ve kapasite doluluğu. Üst çubuktan `CONFIRMED → IN_PRODUCTION → DELIVERED`.
+
+## Mimari
+
+```
+Tarayıcı ──► web (Next.js, Server Components + Server Actions)
+                │  API_URL (yalnızca sunucu tarafı; tarayıcı API'ye doğrudan gitmez)
+                ▼
+             api (Spring Boot) ──► db (PostgreSQL + PostGIS + h3-pg)
+                │   • hafta durum makinesi (iyimser kilit + denetim kaydı)
+                │   • DB tabanlı iş kuyruğu (FOR UPDATE SKIP LOCKED, yeniden deneme, geri çekilme)
+                │   • ShedLock'lu cut-off zamanlayıcısı (Perşembe 23:59, Europe/Istanbul)
+                │   • SafetyValidator: optimizer çıktısını bağımsız denetler
+                ▼
+             optimizer (FastAPI + OR-Tools CP-SAT, durumsuz → yatay ölçeklenir)
+```
+
+| Klasör | İçerik |
+|---|---|
+| `web/` | Arayüz. `src/lib/api.ts` sunucu tarafı istemci, `src/lib/actions.ts` Server Actions |
+| `api/` | Spring Boot. Şema: `src/main/resources/db/migration/` |
+| `optimizer/` | `app/menu.py` (menü CP-SAT + açgözlü yedek + doğrulayıcı), `app/mclp.py` (hub yeri) |
+| `db/` | PostGIS imajı + h3-pg eklentisi |
+| `scripts/` | `smoke.sh`, `export-seed.ts` (eski demo verisini API seed JSON'una çevirir) |
+
+### Optimizasyon modeli (hub × gün)
+
+- **Kısıtlar (sert):** alerjen güvenliği; ağır alerjide hub'ın işlediği alerjen de yasak; günlük kapasite; günlük en fazla 4 çeşit; haftalık menü en fazla 8 çeşit; bir yemek açıldıysa en az 3 porsiyon (min-batch); aynı yemek kullanıcıya haftada en fazla 2 kez.
+- **Amaç:** Σ beğeni puanı − çeşit cezası.
+- **Ölçek:** aynı alerji + puan vektörüne sahip kullanıcılar **profil** olarak birleştirilir; değişken sayısı kullanıcıyla değil profille büyür. Hafta günlere ayrıştırılır, her gün ayrı CP-SAT modeli.
+- **Dayanıklılık:** açgözlü çözüm CP-SAT'a ipucu olarak verilir ve süre dolarsa yedek olarak kullanılır; model INFEASIBLE ise min-batch gevşetilir. Sonuç `OK | DEGRADED | FAILED`.
+- **Derinlemesine savunma:** hem optimizer hem API (Java `SafetyValidator`) atamayı bağımsız doğrular; güvenlik ihlali varsa sonuç yazılmaz.
+
+### KVKK
+
+Alerji = sağlık verisi (özel nitelikli kişisel veri). Ayrı `user_health` tablosunda AES-256-GCM ile şifreli saklanır, açık rıza zaman damgası tutulur; rıza yoksa API `400 CONSENT_REQUIRED` döner. Optimizer'a kullanıcı kimliği değil takma ad (`p0`, `p1`…) gider. Demo anahtarı compose dosyasındadır — üretimde gizli yönetiminden gelmelidir.
+
+## Belgeyle prototip arasında çözülen çelişkiler
+
+| Konu | Belgede / eski kodda | Prototipte | Neden |
+|---|---|---|---|
+| Hub halkası | belge k=2–3, kod `SERVICE_RING=8` | varsayılan **k=4** (≈3,7 km), hub başına ayarlanır | Seed verisinde ölçüldü: kapsanmayan kullanıcı k=2→83, 3→69, **4→57**, 5→49, 8→36. k=8 (~7 km) ev yemeği teslim süresi için fazla geniş; k=2–3 talebin çoğunu dışarıda bırakıyordu. |
+| Menü birimi | eski kod: kullanıcı başına haftada 1 yemek | 5 gün × kullanıcı | İş modeli haftalık abonelik. |
+| Kapasite | eski kod: kapasite aşılırsa yine de atıyordu | sert kısıt; taşan kullanıcı `KAPASITE_DOLU` | Mutfak fiziksel kapasitesi pazarlık konusu değil. |
+| Alerjen listesi | katalogda 8 alerjen | TGK/AB'nin **14** alerjeni | Yasal zorunluluk. |
+| Çözücü | eski kod: kaba kuvvet kombinasyon | CP-SAT + profil birleştirme + açgözlü yedek | Kaba kuvvet çeşit sayısıyla üstel büyür. |
+| h3-pg / PostGIS | belgede zorunlu | **opsiyonel** | Çekirdek şema eklentisiz çalışır; H3 Java'da (`com.uber:h3`) hesaplanır. Eklentiler varsa `R__geo_analytics.sql` ek görünümleri kurar. Yönetilen PostgreSQL'lerde h3-pg her zaman bulunmayabilir. |
+| Haftalık atama tablosu | — | `meal_assignment` hafta bazlı LIST bölümleme | Eski haftalar tek komutla arşivlenir/silinir; sorgular tek bölüme iner. |
+| Harita worker'ı | eski kod | MapLibre worker'ı `public/` altına kopyalanıp `setWorkerUrl` ile verilir | MapLibre v6 worker'ı `import.meta.url`'e göre arar; Turbopack dosya adını hash'lediği için üretim derlemesinde harita boş kalıyordu. |
+| Fontlar | `next/font/google` | `@fontsource-variable/*` (self-host) | Derleme sırasında Google Fonts erişimi gerekmez; Docker derlemesi ağ kısıtlı ortamda da çalışır. |
+
+## Geliştirme (servisleri tek tek)
+
+```bash
+# db
+docker compose up db
+# optimizer
+cd optimizer && pip install -r requirements.txt -r requirements-dev.txt && pytest -q && uvicorn app.main:app --reload
+# api
+cd api && mvn spring-boot:run
+# web
+cd web && npm install && API_URL=http://localhost:8080 npm run dev
+```
+
+## Ölçekleme notları
+
+- **optimizer** durumsuzdur; `docker compose up --scale optimizer=N` ile çoğaltılır (port eşlemesi kaldırılıp önüne yük dengeleyici konur). İşler hub başına bağımsız olduğundan paralellik `JOB_CONCURRENCY` ile artar.
+- **api** birden çok kopya çalışabilir: iş kuyruğu `SKIP LOCKED` ile, cut-off ShedLock ile tek seferlik.
+- Darboğaz menü çözümü değil, cut-off anındaki toplu iş: hub sayısı × gün başına süre sınırı (`OPTIMIZER_TIME_LIMIT_SEC`).
