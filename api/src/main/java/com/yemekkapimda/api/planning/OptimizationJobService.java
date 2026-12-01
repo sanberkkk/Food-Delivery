@@ -83,6 +83,7 @@ public class OptimizationJobService {
     public int lockAndEnqueue(String weekId, String actor) {
         weeks.transition(weekId, WeekStatus.LOCKED, actor, "tercihler kilitlendi");
         Map<String, List<User>> byHub = assignment.assignForWeek(weekId);
+        jdbc.sql("delete from week_batch_approval where week_id = :w").param("w", weekId).update();
         jdbc.sql("delete from meal_assignment where week_id = :w").param("w", weekId).update();
         jdbc.sql("delete from menu_day where week_id = :w").param("w", weekId).update();
         jdbc.sql("delete from optimization_job where week_id = :w").param("w", weekId).update();
@@ -196,6 +197,7 @@ public class OptimizationJobService {
     }
 
     private void persist(Job job, Hub hub, SolveResponse res, Map<String, String> refToUser) {
+        jdbc.sql("delete from week_batch_approval where week_id = :w").param("w", job.weekId()).update();
         jdbc.sql("delete from menu_day where week_id = :w and hub_id = :h")
                 .param("w", job.weekId()).param("h", hub.id()).update();
         jdbc.sql("delete from meal_assignment where week_id = :w and hub_id = :h")

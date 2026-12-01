@@ -3,17 +3,21 @@ import { ALLERGENS, DISHES, INGREDIENTS } from "./catalog";
 import { toCells } from "./h3";
 import type { AllergenId, Hub, Store, User } from "./types";
 
-const ANKARA_CLUSTERS = [
-  { neighborhood: "Kızılay", lat: 39.9208, lng: 32.8541, n: 18 },
-  { neighborhood: "Çankaya", lat: 39.905, lng: 32.868, n: 16 },
-  { neighborhood: "Bahçelievler", lat: 39.928, lng: 32.826, n: 12 },
-  { neighborhood: "Keçiören", lat: 39.978, lng: 32.866, n: 14 },
-  { neighborhood: "Yenimahalle", lat: 39.966, lng: 32.811, n: 14 },
-  { neighborhood: "Mamak", lat: 39.931, lng: 32.915, n: 10 },
-  { neighborhood: "Ümitköy", lat: 39.89, lng: 32.7, n: 10 },
-  { neighborhood: "Etimesgut", lat: 39.946, lng: 32.669, n: 10 },
-  { neighborhood: "Sincan", lat: 39.959, lng: 32.576, n: 16 },
+/** İstanbul talep kümeleri (~197 sentetik + 3 hikâye kullanıcı = 200). Pendik = kapsama boşluğu / bekleme listesi. */
+const ISTANBUL_CLUSTERS = [
+  { neighborhood: "Kadıköy", lat: 40.9903, lng: 29.029, n: 28 },
+  { neighborhood: "Üsküdar", lat: 41.0235, lng: 29.0158, n: 22 },
+  { neighborhood: "Beşiktaş", lat: 41.0422, lng: 29.0083, n: 18 },
+  { neighborhood: "Şişli", lat: 41.0602, lng: 28.9878, n: 24 },
+  { neighborhood: "Bakırköy", lat: 40.9819, lng: 28.8778, n: 16 },
+  { neighborhood: "Ataşehir", lat: 40.9833, lng: 29.1278, n: 18 },
+  { neighborhood: "Ümraniye", lat: 41.0165, lng: 29.0969, n: 18 },
+  { neighborhood: "Maltepe", lat: 40.9356, lng: 29.1314, n: 16 },
+  { neighborhood: "Kartal", lat: 40.9109, lng: 29.189, n: 14 },
+  { neighborhood: "Pendik", lat: 40.8775, lng: 29.251, n: 23 },
 ] as const;
+
+const WAITLIST_NEIGHBORHOOD = "Pendik";
 
 const FIRST = [
   "Ayşe",
@@ -66,24 +70,24 @@ export function createSeedStore(): Store {
   const rand = mulberry32(20261115);
   const hubs: Hub[] = [
     {
-      id: "hub-cankaya",
-      name: "Çankaya Ev Mutfağı",
-      neighborhood: "Çankaya",
-      lat: 39.9092,
-      lng: 32.8546,
-      h3r8: toCells(39.9092, 32.8546).h3r8,
-      capacityPortions: 90,
+      id: "hub-kadikoy",
+      name: "Kadıköy Ev Mutfağı",
+      neighborhood: "Kadıköy",
+      lat: 40.9903,
+      lng: 29.029,
+      h3r8: toCells(40.9903, 29.029).h3r8,
+      capacityPortions: 120,
       maxVarieties: 4,
       allergenFlags: ["sut", "yumurta"],
     },
     {
-      id: "hub-yenimahalle",
-      name: "Yenimahalle Anadolu Mutfağı",
-      neighborhood: "Yenimahalle",
-      lat: 39.9701,
-      lng: 32.8114,
-      h3r8: toCells(39.9701, 32.8114).h3r8,
-      capacityPortions: 80,
+      id: "hub-sisli",
+      name: "Şişli Anadolu Mutfağı",
+      neighborhood: "Şişli",
+      lat: 41.0602,
+      lng: 28.9878,
+      h3r8: toCells(41.0602, 28.9878).h3r8,
+      capacityPortions: 110,
       maxVarieties: 4,
       allergenFlags: ["gluten", "susam"],
     },
@@ -93,9 +97,9 @@ export function createSeedStore(): Store {
     {
       id: "user-ayse",
       name: "Ayşe Demir",
-      neighborhood: "Çankaya",
-      lat: 39.907,
-      lng: 32.86,
+      neighborhood: "Kadıköy",
+      lat: 40.9885,
+      lng: 29.0312,
       allergies: ["sut"],
       severeAllergy: true,
       likes: { yogurt: 1, manti: 2, "kuru-fasulye": 5, "imam-bayildi": 5 },
@@ -104,9 +108,9 @@ export function createSeedStore(): Store {
     {
       id: "user-mehmet",
       name: "Mehmet Kaya",
-      neighborhood: "Yenimahalle",
-      lat: 39.968,
-      lng: 32.808,
+      neighborhood: "Şişli",
+      lat: 41.0588,
+      lng: 28.9861,
       allergies: ["gluten"],
       severeAllergy: true,
       likes: { un: 1, bulgur: 1, "mercimek-corbasi": 5, "tavuk-sote": 4 },
@@ -115,9 +119,9 @@ export function createSeedStore(): Store {
     {
       id: "user-elif",
       name: "Elif Yıldız",
-      neighborhood: "Kızılay",
-      lat: 39.921,
-      lng: 32.855,
+      neighborhood: "Beşiktaş",
+      lat: 41.0428,
+      lng: 29.0075,
       allergies: [],
       severeAllergy: false,
       likes: { manti: 5, yogurt: 5, "icli-kofte": 4 },
@@ -144,10 +148,10 @@ export function createSeedStore(): Store {
   }
 
   let i = 0;
-  for (const cluster of ANKARA_CLUSTERS) {
+  for (const cluster of ISTANBUL_CLUSTERS) {
     for (let n = 0; n < cluster.n; n += 1) {
-      const lat = jitter(rand, cluster.lat, 0.028);
-      const lng = jitter(rand, cluster.lng, 0.04);
+      const lat = jitter(rand, cluster.lat, 0.012);
+      const lng = jitter(rand, cluster.lng, 0.018);
       const allergyRoll = rand();
       const allergies: AllergenId[] = [];
       if (allergyRoll > 0.82) allergies.push("sut");
@@ -173,7 +177,7 @@ export function createSeedStore(): Store {
         allergies,
         severeAllergy: allergies.length > 0 && rand() > 0.55,
         likes,
-        source: cluster.neighborhood === "Sincan" ? "waitlist" : "subscriber",
+        source: cluster.neighborhood === WAITLIST_NEIGHBORHOOD ? "waitlist" : "subscriber",
       });
     }
   }

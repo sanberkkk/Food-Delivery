@@ -20,7 +20,9 @@ services:
       retries: 20
 
   optimizer:
-    build: ./optimizer
+    build:
+      context: .
+      dockerfile: optimizer/Dockerfile
     ports:
       - "8000:8000"
     # Yatay ölçek: docker compose up --scale optimizer=3 (portu kaldırıp API'yi bir yük dengeleyiciye yönlendirerek)

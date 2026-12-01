@@ -3,6 +3,7 @@ package com.yemekkapimda.api.planning;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yemekkapimda.api.catalog.CatalogRepository;
+import com.yemekkapimda.api.common.ApiException;
 import com.yemekkapimda.api.catalog.CatalogRepository.Dish;
 import com.yemekkapimda.api.geo.HubRepository;
 import com.yemekkapimda.api.geo.HubRepository.Hub;
@@ -12,6 +13,7 @@ import com.yemekkapimda.api.week.WeekService;
 import com.yemekkapimda.api.week.WeekService.Week;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -60,6 +62,11 @@ public class PlanQueryService {
 
     public record JobView(long id, String hubId, String status, int attempts, String resultStatus, JsonNode stats,
                           JsonNode validation, String lastError, OffsetDateTime finishedAt) {
+    }
+
+    /** Minimum partinin altında kalan yemek. Onay olmadan hafta CONFIRMED olamaz. */
+    public record ShortBatch(String hubId, String hubName, int day, String dayName, String date, String dishId,
+                             String dishName, int portions, int minBatch) {
     }
 
     private final JdbcClient jdbc;
@@ -170,6 +177,59 @@ public class PlanQueryService {
                         parse(rs.getString("validation")), rs.getString("last_error"),
                         rs.getObject("finished_at", OffsetDateTime.class)))
                 .list();
+    }
+
+    public List<ShortBatch> shortBatches(String weekId) {
+        return jdbc.sql("""
+                        select m.hub_id, h.name hub_name, m.day, w.starts_on, m.dish_id, d.name dish_name,
+                               m.portions, h.min_batch
+                        from menu_day m
+                                 join hub h on h.id = m.hub_id
+                                 join dish d on d.id = m.dish_id
+                                 join week w on w.id = m.week_id
+                        where m.week_id = :w and m.portions > 0 and m.portions < h.min_batch
+                        order by h.name, m.day, d.name""")
+                .param("w", weekId)
+                .query((rs, i) -> {
+                    int day = rs.getInt("day");
+                    DayLabel label = label(rs.getObject("starts_on", LocalDate.class), day);
+                    return new ShortBatch(rs.getString("hub_id"), rs.getString("hub_name"), day, label.name(),
+                            label.date(), rs.getString("dish_id"), rs.getString("dish_name"),
+                            rs.getInt("portions"), rs.getInt("min_batch"));
+                })
+                .list();
+    }
+
+    public boolean batchApproved(String weekId) {
+        Long n = jdbc.sql("select count(*) from week_batch_approval where week_id = :w")
+                .param("w", weekId).query(Long.class).single();
+        return n != null && n > 0;
+    }
+
+    /** Kısa parti varsa ve admin onaylamadıysa CONFIRMED geçişini durdurur. */
+    public void requireBatchApprovalForConfirm(String weekId) {
+        List<ShortBatch> shorts = shortBatches(weekId);
+        if (shorts.isEmpty() || batchApproved(weekId)) {
+            return;
+        }
+        throw ApiException.conflict("BATCH_APPROVAL_REQUIRED",
+                shorts.size() + " yemek minimum partinin altında. Operasyon sayfasından onaylayın; "
+                        + "onay olmadan hafta mutfağa gönderilemez.");
+    }
+
+    @Transactional
+    public void approveShortBatches(String weekId, String actor) {
+        Week w = weeks.get(weekId);
+        if (w.status() != com.yemekkapimda.api.week.WeekStatus.OPTIMIZED) {
+            throw ApiException.conflict("BATCH_APPROVAL_WINDOW", "Onay yalnızca menü hazırken verilebilir");
+        }
+        if (shortBatches(weekId).isEmpty()) {
+            throw ApiException.badRequest("NOTHING_TO_APPROVE", "Minimum partinin altında yemek yok");
+        }
+        jdbc.sql("""
+                        insert into week_batch_approval (week_id, actor) values (:w, :a)
+                        on conflict (week_id) do update set actor = excluded.actor, approved_at = now()""")
+                .param("w", weekId).param("a", actor).update();
     }
 
     public Map<String, Long> assignmentReasons(String weekId) {

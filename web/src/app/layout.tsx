@@ -28,7 +28,14 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="tr" className="h-full antialiased">
       <body className="min-h-full font-sans">
         <Nav status={week?.status} />
-        {res.ok && week ? <DemoBar week={week} users={res.data[1]} demoUserId={userId} /> : null}
+        {res.ok && week ? (
+          <DemoBar
+            week={week}
+            users={res.data[1]}
+            demoUserId={userId}
+            batchBlocked={res.data[0].shortBatches.length > 0 && !res.data[0].batchApproved}
+          />
+        ) : null}
         <AutoRefresh active={week?.status === "LOCKED"} />
         <div className="mx-auto max-w-6xl px-4 pb-16">
           <Flash />

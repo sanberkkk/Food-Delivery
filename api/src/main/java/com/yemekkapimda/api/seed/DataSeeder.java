@@ -33,7 +33,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Boş veritabanına demo verisi yükler (web/src/lib/seed.ts'ten üretilmiş ankara.json).
+ * Boş veritabanına demo verisi yükler (scripts/seed-source ile üretilmiş istanbul.json).
  * Sağlık verisi yüklenirken şifrelenir; H3 hücreleri Java'da hesaplanır.
  */
 @Component
@@ -71,8 +71,9 @@ public class DataSeeder implements ApplicationRunner {
     @Transactional
     public void reset() {
         jdbc.sql("""
-                truncate table meal_assignment, menu_day, optimization_job, hub_assignment, week_transition, week,
-                    user_preference, user_health, app_user, hub_candidate, hub_allergen_flag, hub,
+                truncate table meal_assignment, menu_day, optimization_job, hub_assignment, week_batch_approval,
+                    week_transition, week,
+                    user_preference, user_health, app_user, hub_candidate, hub_allergen_flag, service_area, hub,
                     dish_ingredient, dish, ingredient_allergen, ingredient, allergen cascade""").update();
         // Hafta bölümleri (partition) default dışında kalanlar da boşaltıldı; tablolar kalabilir.
         seed();
@@ -120,6 +121,11 @@ public class DataSeeder implements ApplicationRunner {
             for (JsonNode f : h.get("allergenFlags")) {
                 jdbc.sql("insert into hub_allergen_flag (hub_id, allergen_id) values (:h, :a)")
                         .param("h", h.get("id").asText()).param("a", f.asText()).update();
+            }
+            int ring = h.path("serviceRing").asInt(4);
+            for (String cell : h3.disk(c.r8(), ring)) {
+                jdbc.sql("insert into service_area (hub_id, h3_cell) values (:h, :c)")
+                        .param("h", h.get("id").asText()).param("c", cell).update();
             }
         }
         for (JsonNode c : root.get("hubCandidates")) {
@@ -172,10 +178,10 @@ public class DataSeeder implements ApplicationRunner {
     }
 
     private JsonNode read() {
-        try (InputStream in = new ClassPathResource("seed/ankara.json").getInputStream()) {
+        try (InputStream in = new ClassPathResource("seed/istanbul.json").getInputStream()) {
             return json.readTree(in);
         } catch (IOException e) {
-            throw new IllegalStateException("seed/ankara.json okunamadı", e);
+            throw new IllegalStateException("seed/istanbul.json okunamadı", e);
         }
     }
 }

@@ -3,6 +3,10 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
+from .params import model_params
+
+_P = model_params()
+
 
 class DishIn(BaseModel):
     id: str
@@ -19,15 +23,18 @@ class UserIn(BaseModel):
 
 
 class MenuConstraints(BaseModel):
-    days: int = Field(5, ge=1, le=7)
-    maxDailyDishes: int = Field(4, ge=1)
-    maxWeekMenu: int = Field(8, ge=1)
-    minBatch: int = Field(3, ge=1)
+    # Günlük kapasite hub'a aittir; yaml'da yok, backend isterken gönderir.
+    days: int = Field(int(_P["days"]), ge=1, le=7)
+    maxDailyDishes: int = Field(int(_P["maxDailyDishes"]), ge=1)
+    maxWeekMenu: int = Field(int(_P["maxWeekMenu"]), ge=1)
+    minBatch: int = Field(int(_P["minBatch"]), ge=1)
     dailyCapacity: int = Field(90, ge=1)
     maxPortionsPerDish: int | None = None
-    maxRepeat: int = Field(2, ge=1)
-    varietyPenalty: int = Field(8, ge=0)
-    neutralScore: int = Field(30, ge=0)
+    maxRepeat: int = Field(int(_P["maxRepeat"]), ge=1)
+    varietyPenalty: int = Field(int(_P["varietyPenalty"]), ge=0)
+    # β: puan teriminin ağırlığı. contracts/model-params.yaml.
+    beta: int = Field(int(_P["beta"]), ge=0)
+    neutralScore: int = Field(int(_P["neutralScore"]), ge=0)
 
 
 class SolveRequest(BaseModel):
@@ -37,8 +44,8 @@ class SolveRequest(BaseModel):
     hubAllergenFlags: list[str] = Field(default_factory=list)
     users: list[UserIn]
     constraints: MenuConstraints = Field(default_factory=MenuConstraints)
-    timeLimitSec: float = Field(10.0, gt=0, le=600)
-    workers: int = Field(2, ge=1, le=32)
+    timeLimitSec: float = Field(float(_P["timeLimitSec"]), gt=0, le=600)
+    workers: int = Field(int(_P["workers"]), ge=1, le=32)
     useSolver: bool = True  # false: sadece açgözlü (karşılaştırma/test)
 
 

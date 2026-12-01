@@ -9,6 +9,8 @@ from __future__ import annotations
 import logging
 import os
 
+from importlib.metadata import version as pkg_version
+
 from fastapi import FastAPI, HTTPException
 from fastapi.concurrency import run_in_threadpool
 
@@ -31,7 +33,8 @@ app = FastAPI(
 
 @app.get("/health")
 def health() -> dict:
-    return {"status": "UP", "version": __version__}
+    # status=UP: Spring OptimizerClient.healthy() bunu bekler. ortools alanı G1 sağlık kontrolü içindir.
+    return {"status": "UP", "version": __version__, "ortools": pkg_version("ortools")}
 
 
 @app.post("/v1/menu/solve", response_model=SolveResponse)

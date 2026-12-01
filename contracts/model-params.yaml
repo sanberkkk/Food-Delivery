@@ -1,0 +1,20 @@
+# Endüstri mühendisliği parametreleri — tek kaynak.
+# Backend hub kapasitesiyle birleştirip optimizer'a gönderir; optimizer varsayılanları bunlarla aynıdır.
+# Kod değişmeden bu dosya güncellenebilir. G1 sözleşmesi: alan silmek üç onay ister.
+
+# α: çeşit cezası. Çalışan API 40 gönderiyor; dosya bununla aynı.
+# Amaç = β × Σ puan − α × açık yemek sayısı.
+varietyPenalty: 40
+# β: memnuniyet ağırlığı. Puan terimi bununla çarpılır.
+beta: 1
+minBatch: 3
+maxDailyDishes: 4
+maxWeekMenu: 8
+maxRepeat: 2
+days: 5
+neutralScore: 30
+# Süreyi aşınca FEASIBLE veya açgözlü yedek kabul edilir.
+timeLimitSec: 10
+workers: 2
+# H3 hizmet halkası (res 8). Prototip ölçümü: k=4 ≈ 3,7 km.
+defaultServiceRing: 4

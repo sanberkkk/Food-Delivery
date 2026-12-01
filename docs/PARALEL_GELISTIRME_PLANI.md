@@ -288,7 +288,7 @@ Kişi 3 "nerede" ve "ne pişecek" sorularının sahibidir: H3 SQL'leri ve durums
 
 - [ ] `V200__geo_*.sql`: `address.h3_r9` üretilmiş sütunu, hub hücresi (res 8) etrafında `h3_grid_disk(k = serviceRing; demo: 8)` ile `service_area`
 - [ ] View'lar: `v_demand_r7` / `v_demand_r8` (`h3_cell_to_parent` ile toplama), `v_uncovered_demand` (yoğun ama hiçbir hub alanına düşmeyen hücreler; EM'nin hub yeri seçimi modeline girdi)
-- [ ] Sentetik veri üretici: Ankara'da 2 hub çevresinde 200 kullanıcı (demodaki `seed.ts` genişletilir), 30 yemek, malzeme ve alerjenler → `R__seed_dev.sql`
+- [x] Sentetik veri üretici: İstanbul'da 2 hub (Kadıköy, Şişli) çevresinde 200 kullanıcı, 30 yemek, malzeme ve alerjenler → `api/src/main/resources/seed/istanbul.json` (`scripts/seed-source/`). SQL seed (`R__seed_dev.sql`) kullanılmıyor; API bu JSON'u yüklüyor.
 
 **Hafta 3 — Tam model**
 

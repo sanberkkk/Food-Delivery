@@ -4,7 +4,17 @@ import type { UserSummary, Week } from "@/lib/types";
 const FEATURED = ["user-ayse", "user-mehmet", "user-elif"];
 
 /** Demo kontrol çubuğu: gerçek sistemde bu adımları zamanlayıcı (cut-off) ve operasyon ekibi yapar. */
-export function DemoBar({ week, users, demoUserId }: { week: Week; users: UserSummary[]; demoUserId: string }) {
+export function DemoBar({
+  week,
+  users,
+  demoUserId,
+  batchBlocked = false,
+}: {
+  week: Week;
+  users: UserSummary[];
+  demoUserId: string;
+  batchBlocked?: boolean;
+}) {
   const subscribers = users.filter((u) => u.source === "SUBSCRIBER");
   const options = [
     ...subscribers.filter((u) => FEATURED.includes(u.id)),
@@ -42,7 +52,12 @@ export function DemoBar({ week, users, demoUserId }: { week: Week; users: UserSu
             </button>
           </>
         )}
-        {s === "OPTIMIZED" && (
+        {s === "OPTIMIZED" && batchBlocked && (
+          <span className="rounded-full bg-[#f6e3bf] px-3 py-1.5 text-[#7a5212]">
+            Minimum parti onayı Operasyon sayfasında
+          </span>
+        )}
+        {s === "OPTIMIZED" && !batchBlocked && (
           <button formAction={transitionWeek.bind(null, "CONFIRMED")} className="rounded-full bg-[#6b7f3b] px-3 py-1.5 text-white">
             Değişim penceresini kapat · mutfağa gönder
           </button>

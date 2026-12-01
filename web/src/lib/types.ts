@@ -118,11 +118,25 @@ export type Job = {
   finishedAt?: string;
 };
 
+export type ShortBatch = {
+  hubId: string;
+  hubName: string;
+  day: number;
+  dayName: string;
+  date: string;
+  dishId: string;
+  dishName: string;
+  portions: number;
+  minBatch: number;
+};
+
 export type CurrentWeek = {
   week: Week;
   jobs: Job[];
   transitions: { from?: string; to: string; actor: string; note?: string; at: string }[];
   assignmentReasons: Record<string, number>;
+  shortBatches: ShortBatch[];
+  batchApproved: boolean;
 };
 
 export type SystemInfo = {

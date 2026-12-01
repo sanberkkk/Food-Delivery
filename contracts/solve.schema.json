@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://yemekkapimda.local/contracts/solve.schema.json",
+  "title": "YemekKapımda optimizer — canlı sözleşme",
+  "description": "Spring Boot OptimizerClient ile birebir. Plan belgesindeki tek-gün POST /solve şeması dondurulmadı; mevcut uçlar /v1/menu/solve (haftalık) ve /v1/hubs/mclp.",
+  "oneOf": [
+    { "$ref": "#/$defs/SolveRequest" },
+    { "$ref": "#/$defs/SolveResponse" },
+    { "$ref": "#/$defs/MclpRequest" },
+    { "$ref": "#/$defs/MclpResponse" }
+  ],
+  "$defs": {
+    "h3Cell": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{15}$",
+      "description": "H3 v4 hücre kimliği; daima 15 karakter hex metin, asla sayı."
+    },
+    "SolveRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hubId", "dishes", "users"],
+      "properties": {
+        "hubId": { "type": "string" },
+        "weekId": { "type": ["string", "null"] },
+        "dishes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id"],
+            "properties": {
+              "id": { "type": "string" },
+              "allergens": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
+        "hubAllergenFlags": { "type": "array", "items": { "type": "string" } },
+        "users": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["ref"],
+            "properties": {
+              "ref": { "type": "string", "description": "Takma ad; kişisel veri yok" },
+              "allergies": { "type": "array", "items": { "type": "string" } },
+              "severe": { "type": "boolean" },
+              "scores": { "type": "object", "additionalProperties": { "type": "integer" } }
+            }
+          }
+        },
+        "constraints": { "$ref": "#/$defs/MenuConstraints" },
+        "timeLimitSec": { "type": "number", "exclusiveMinimum": 0, "maximum": 600 },
+        "workers": { "type": "integer", "minimum": 1, "maximum": 32 },
+        "useSolver": { "type": "boolean" }
+      }
+    },
+    "MenuConstraints": {
+      "type": "object",
+      "properties": {
+        "days": { "type": "integer", "minimum": 1, "maximum": 7 },
+        "maxDailyDishes": { "type": "integer", "minimum": 1 },
+        "maxWeekMenu": { "type": "integer", "minimum": 1 },
+        "minBatch": { "type": "integer", "minimum": 1 },
+        "dailyCapacity": { "type": "integer", "minimum": 1 },
+        "maxPortionsPerDish": { "type": ["integer", "null"] },
+        "maxRepeat": { "type": "integer", "minimum": 1 },
+        "varietyPenalty": { "type": "integer", "minimum": 0, "description": "α" },
+        "beta": { "type": "integer", "minimum": 0, "description": "β, puan teriminin ağırlığı" },
+        "neutralScore": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "SolveResponse": {
+      "type": "object",
+      "required": ["hubId", "status", "days", "assignments", "validation", "stats"],
+      "properties": {
+        "hubId": { "type": "string" },
+        "weekId": { "type": ["string", "null"] },
+        "status": { "type": "string", "enum": ["OK", "DEGRADED", "FAILED"] },
+        "weekMenu": { "type": "array", "items": { "type": "string" } },
+        "days": { "type": "array" },
+        "assignments": { "type": "array" },
+        "unassignable": { "type": "array" },
+        "validation": { "type": "object" },
+        "stats": { "type": "object" }
+      }
+    },
+    "MclpRequest": {
+      "type": "object",
+      "required": ["demand", "candidates"],
+      "properties": {
+        "demand": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["cell"],
+            "properties": {
+              "cell": { "$ref": "#/$defs/h3Cell" },
+              "weight": { "type": "number", "minimum": 0 }
+            }
+          }
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "cell"],
+            "properties": {
+              "id": { "type": "string" },
+              "cell": { "$ref": "#/$defs/h3Cell" }
+            }
+          }
+        },
+        "existingHubCells": { "type": "array", "items": { "$ref": "#/$defs/h3Cell" } },
+        "ring": { "type": "integer", "minimum": 0, "maximum": 20 },
+        "k": { "type": "integer", "minimum": 1 },
+        "timeLimitSec": { "type": "number" }
+      }
+    },
+    "MclpResponse": {
+      "type": "object",
+      "required": ["status", "selected", "newlyCoveredWeight", "alreadyCoveredWeight", "uncoveredWeightBefore", "uncoveredWeightAfter", "totalWeight", "seconds"],
+      "properties": {
+        "status": { "type": "string" },
+        "selected": { "type": "array" },
+        "newlyCoveredWeight": { "type": "number" },
+        "alreadyCoveredWeight": { "type": "number" },
+        "uncoveredWeightBefore": { "type": "number" },
+        "uncoveredWeightAfter": { "type": "number" },
+        "totalWeight": { "type": "number" },
+        "seconds": { "type": "number" }
+      }
+    }
+  }
+}
