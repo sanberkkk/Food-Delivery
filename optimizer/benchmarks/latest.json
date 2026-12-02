@@ -1,0 +1,98 @@
+{
+  "city": "Istanbul",
+  "paramsSource": "contracts/model-params.yaml",
+  "betaApplied": false,
+  "betaInFile": 1,
+  "scale": [
+    {
+      "users": 200,
+      "varietyPenalty": 40,
+      "profiles": 199,
+      "status": "OK",
+      "seconds": 1.232,
+      "qualityPct": 92.56,
+      "weekMenuSize": 8,
+      "fallbackDays": 0,
+      "validationOk": true,
+      "objective": 39210.0
+    },
+    {
+      "users": 1000,
+      "varietyPenalty": 40,
+      "profiles": 994,
+      "status": "OK",
+      "seconds": 9.715,
+      "qualityPct": 93.66,
+      "weekMenuSize": 8,
+      "fallbackDays": 0,
+      "validationOk": true,
+      "objective": 198250.0
+    },
+    {
+      "users": 2000,
+      "varietyPenalty": 40,
+      "profiles": 1971,
+      "status": "OK",
+      "seconds": 11.91,
+      "qualityPct": 93.58,
+      "weekMenuSize": 8,
+      "fallbackDays": 0,
+      "validationOk": true,
+      "objective": 397140.0
+    }
+  ],
+  "alphaProbe": {
+    "users": 200,
+    "note": "Çalışma noktası α=40. 8, 16, 40 ve 80 menü genişliğini değiştiriyor mu diye bakılır.",
+    "rows": [
+      {
+        "users": 200,
+        "varietyPenalty": 8,
+        "profiles": 199,
+        "status": "OK",
+        "seconds": 1.886,
+        "qualityPct": 93.72,
+        "weekMenuSize": 8,
+        "fallbackDays": 0,
+        "validationOk": true,
+        "objective": 39850.0
+      },
+      {
+        "users": 200,
+        "varietyPenalty": 16,
+        "profiles": 199,
+        "status": "OK",
+        "seconds": 1.361,
+        "qualityPct": 93.43,
+        "weekMenuSize": 8,
+        "fallbackDays": 0,
+        "validationOk": true,
+        "objective": 39690.0
+      },
+      {
+        "users": 200,
+        "varietyPenalty": 40,
+        "profiles": 199,
+        "status": "OK",
+        "seconds": 1.374,
+        "qualityPct": 92.56,
+        "weekMenuSize": 8,
+        "fallbackDays": 0,
+        "validationOk": true,
+        "objective": 39210.0
+      },
+      {
+        "users": 200,
+        "varietyPenalty": 80,
+        "profiles": 199,
+        "status": "OK",
+        "seconds": 1.34,
+        "qualityPct": 91.11,
+        "weekMenuSize": 8,
+        "fallbackDays": 0,
+        "validationOk": true,
+        "objective": 38410.0
+      }
+    ]
+  }
+}

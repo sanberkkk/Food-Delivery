@@ -1,6 +1,8 @@
-// Mevcut demo verisini (web/src/lib/seed.ts + catalog.ts) Spring Boot seed JSON'una çevirir.
-// Çalıştırma: cd web && NODE_PATH=$PWD/node_modules npx tsx ../scripts/export-seed.ts
+// Sentetik İstanbul verisini Spring Boot seed JSON'una çevirir.
+// Çalıştırma (repo kökünden): npx --prefix web tsx scripts/export-seed.ts
 import { writeFileSync } from "fs";
+import { dirname, join } from "path";
+import { fileURLToPath } from "url";
 import { ALLERGENS, DISHES, INGREDIENTS } from "./seed-source/catalog";
 import { createSeedStore } from "./seed-source/seed";
 
@@ -22,13 +24,13 @@ const out = {
     id: h.id, name: h.name, neighborhood: h.neighborhood, lat: h.lat, lng: h.lng,
     dailyCapacity: h.capacityPortions, maxDailyDishes: h.maxVarieties, allergenFlags: h.allergenFlags,
   })),
-  // Başvuran mutfaklar (MCLP adayları): bekleme listesi bölgelerine yakın gerçekçi Ankara noktaları
+  // MCLP adayları: mevcut Kadıköy/Şişli halkalarının kapsamadığı Pendik–Kartal–Maltepe boşluğuna yakın
   hubCandidates: [
-    { id: "cand-sincan", name: "Sincan Ev Mutfağı (başvuru)", neighborhood: "Sincan", lat: 39.9612, lng: 32.5801 },
-    { id: "cand-etimesgut", name: "Etimesgut Lezzet Atölyesi (başvuru)", neighborhood: "Etimesgut", lat: 39.9485, lng: 32.6702 },
-    { id: "cand-kecioren", name: "Keçiören Anne Eli (başvuru)", neighborhood: "Keçiören", lat: 39.9792, lng: 32.8648 },
-    { id: "cand-mamak", name: "Mamak Mahalle Mutfağı (başvuru)", neighborhood: "Mamak", lat: 39.9318, lng: 32.9131 },
-    { id: "cand-umitkoy", name: "Ümitköy Bahçe Mutfak (başvuru)", neighborhood: "Ümitköy", lat: 39.8912, lng: 32.7012 },
+    { id: "cand-pendik", name: "Pendik Ev Mutfağı (başvuru)", neighborhood: "Pendik", lat: 40.8788, lng: 29.2338 },
+    { id: "cand-kartal", name: "Kartal Lezzet Atölyesi (başvuru)", neighborhood: "Kartal", lat: 40.9118, lng: 29.1872 },
+    { id: "cand-maltepe", name: "Maltepe Mahalle Mutfağı (başvuru)", neighborhood: "Maltepe", lat: 40.9362, lng: 29.1331 },
+    { id: "cand-bakirkoy", name: "Bakırköy Anne Eli (başvuru)", neighborhood: "Bakırköy", lat: 40.9804, lng: 28.8726 },
+    { id: "cand-atasehir", name: "Ataşehir Bahçe Mutfak (başvuru)", neighborhood: "Ataşehir", lat: 40.9841, lng: 29.1264 },
   ],
   users: s.users.map((u) => ({
     id: u.id, name: u.name, neighborhood: u.neighborhood, lat: u.lat, lng: u.lng,
@@ -36,5 +38,7 @@ const out = {
     source: u.source === "waitlist" ? "WAITLIST" : "SUBSCRIBER",
   })),
 };
-writeFileSync("../api/src/main/resources/seed/ankara.json", JSON.stringify(out, null, 1));
-console.log(`users=${out.users.length} hubs=${out.hubs.length} dishes=${out.dishes.length}`);
+
+const dest = join(dirname(fileURLToPath(import.meta.url)), "../api/src/main/resources/seed/istanbul.json");
+writeFileSync(dest, JSON.stringify(out, null, 1));
+console.log(`wrote ${dest} users=${out.users.length} hubs=${out.hubs.length} dishes=${out.dishes.length} candidates=${out.hubCandidates.length}`);

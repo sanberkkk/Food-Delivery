@@ -10,7 +10,7 @@ export default async function Home() {
   return (
     <main className="space-y-8">
       <section className="rounded-3xl bg-[#2b1c12] px-8 py-10 text-[#f6efe4]">
-        <p className="text-sm uppercase tracking-[0.2em] text-[#d4a054]">Prototip · Ankara</p>
+        <p className="text-sm uppercase tracking-[0.2em] text-[#d4a054]">Prototip · İstanbul</p>
         <h1 className="mt-3 max-w-3xl font-[family-name:var(--font-display)] text-4xl leading-tight md:text-5xl">
           Tercihleri topla, menüyü küçült, üretimi planla.
         </h1>

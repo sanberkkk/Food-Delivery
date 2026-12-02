@@ -25,3 +25,7 @@ __pycache__/
 
 # Eski JSON demo verisi
 web/data/
+# Old demo leftovers in the repo root
+/.next/
+/next-env.d.ts
+*.tsbuildinfo

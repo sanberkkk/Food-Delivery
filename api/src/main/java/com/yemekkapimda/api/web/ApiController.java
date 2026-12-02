@@ -157,6 +157,8 @@ public class ApiController {
         out.put("jobs", queries.jobs(w.id()));
         out.put("transitions", weeks.transitions(w.id()));
         out.put("assignmentReasons", queries.assignmentReasons(w.id()));
+        out.put("shortBatches", queries.shortBatches(w.id()));
+        out.put("batchApproved", queries.batchApproved(w.id()));
         return out;
     }
 
@@ -180,7 +182,20 @@ public class ApiController {
             throw ApiException.conflict("SYSTEM_ONLY", "OPTIMIZED durumuna yalnızca optimizasyon işleri bitince geçilir");
         }
         WeekService.Week w = weeks.current();
-        weeks.transition(w.id(), body.to(), "admin", null);
+        if (body.to() == WeekStatus.CONFIRMED) {
+            queries.requireBatchApprovalForConfirm(w.id());
+        }
+        String note = body.to() == WeekStatus.CONFIRMED && queries.batchApproved(w.id())
+                ? "minimum parti istisnası onaylı"
+                : null;
+        weeks.transition(w.id(), body.to(), "admin", note);
+        return currentWeek();
+    }
+
+    @PostMapping("/weeks/current/batch-approval")
+    public Map<String, Object> approveShortBatches() {
+        WeekService.Week w = weeks.current();
+        queries.approveShortBatches(w.id(), "admin");
         return currentWeek();
     }
 

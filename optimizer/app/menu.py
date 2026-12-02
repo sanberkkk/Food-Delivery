@@ -83,7 +83,7 @@ def ideal_upper_bound(p: Prepared, req: SolveRequest) -> float:
         for s in ss:
             week += [s] * c.maxRepeat
         total += sum(week[: c.days])
-    return float(total - c.varietyPenalty * c.days) if p.users else 0.0
+    return float(c.beta * total - c.varietyPenalty * c.days) if p.users else 0.0
 
 
 # ---------------------------------------------------------------- günlük model
@@ -176,7 +176,7 @@ def greedy_day(groups, options, week_menu: set[str], c, cap: int):
         if sum(load2.values()) < total:
             break
         sel, a, load = sel2, a2, load2
-    obj = sum(options[k][d] * n for (k, d), n in a.items()) - c.varietyPenalty * sum(1 for d in sel if load[d] > 0)
+    obj = c.beta * sum(options[k][d] * n for (k, d), n in a.items()) - c.varietyPenalty * sum(1 for d in sel if load[d] > 0)
     return a, float(obj)
 
 
@@ -195,7 +195,7 @@ def solve_day_cpsat(groups, options, week_menu, c, cap, min_batch, time_limit, w
             n[(k, d)] = v
             row.append(v)
             cols[d].append(v)
-            obj.append(s * v)
+            obj.append(c.beta * s * v)
         m.Add(sum(row) == cnt)
     for d in candidates:
         m.Add(sum(cols[d]) >= min_batch * z[d])
@@ -203,6 +203,7 @@ def solve_day_cpsat(groups, options, week_menu, c, cap, min_batch, time_limit, w
     m.Add(sum(z.values()) <= c.maxDailyDishes)
     new = [z[d] for d in candidates if d not in week_menu]
     m.Add(len(week_menu) + sum(new) <= c.maxWeekMenu)
+    # Amaç: β × Σ puan − α × açık çeşit. β istekte yoksa model-params.yaml varsayılanı.
     m.Maximize(sum(obj) - c.varietyPenalty * sum(z.values()))
     if hint:
         chosen = {d for (k, d), cnt in hint.items() if cnt}

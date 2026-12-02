@@ -41,6 +41,13 @@ export async function retryFailedJobs() {
   await run(() => api.post("/api/weeks/current/retry-failed"), "Başarısız işler yeniden kuyruğa alındı.");
 }
 
+export async function approveShortBatches() {
+  await run(
+    () => api.post("/api/weeks/current/batch-approval"),
+    "Minimum parti istisnası onaylandı. Hafta artık mutfağa gönderilebilir.",
+  );
+}
+
 export async function resetDemo() {
   await run(() => api.post("/api/demo/reset"), "Demo verisi sıfırlandı.");
 }

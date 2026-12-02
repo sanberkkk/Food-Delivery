@@ -1,0 +1,34 @@
+{
+  "hubId": "hub-kadikoy",
+  "weekId": "2026-W50",
+  "dishes": [
+    { "id": "kuru-fasulye", "allergens": [] },
+    { "id": "mercimek", "allergens": [] },
+    { "id": "imam-bayildi", "allergens": [] },
+    { "id": "manti", "allergens": ["gluten", "sut", "yumurta"] },
+    { "id": "tavuk-sote", "allergens": [] },
+    { "id": "turlu", "allergens": [] }
+  ],
+  "hubAllergenFlags": ["sut", "yumurta"],
+  "users": [
+    { "ref": "p0", "allergies": ["sut"], "severe": true, "scores": { "kuru-fasulye": 50, "imam-bayildi": 40 } },
+    { "ref": "p1", "allergies": [], "severe": false, "scores": { "manti": 50, "tavuk-sote": 40 } },
+    { "ref": "p2", "allergies": ["gluten"], "severe": false, "scores": { "turlu": 50, "mercimek": 40 } },
+    { "ref": "p3", "allergies": [], "severe": false, "scores": { "kuru-fasulye": 30 } },
+    { "ref": "p4", "allergies": [], "severe": false, "scores": { "tavuk-sote": 50 } }
+  ],
+  "constraints": {
+    "days": 5,
+    "maxDailyDishes": 4,
+    "maxWeekMenu": 8,
+    "minBatch": 3,
+    "dailyCapacity": 90,
+    "maxPortionsPerDish": null,
+    "maxRepeat": 2,
+    "varietyPenalty": 8,
+    "neutralScore": 30
+  },
+  "timeLimitSec": 5,
+  "workers": 2,
+  "useSolver": true
+}

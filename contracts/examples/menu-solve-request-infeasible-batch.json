@@ -1,0 +1,26 @@
+{
+  "hubId": "hub-sisli",
+  "weekId": "2026-W50",
+  "dishes": [
+    { "id": "kuru-fasulye", "allergens": [] },
+    { "id": "mercimek", "allergens": [] }
+  ],
+  "hubAllergenFlags": [],
+  "users": [
+    { "ref": "p0", "allergies": [], "severe": false, "scores": { "kuru-fasulye": 50 } },
+    { "ref": "p1", "allergies": [], "severe": false, "scores": { "mercimek": 50 } }
+  ],
+  "constraints": {
+    "days": 5,
+    "maxDailyDishes": 4,
+    "maxWeekMenu": 8,
+    "minBatch": 3,
+    "dailyCapacity": 50,
+    "maxRepeat": 2,
+    "varietyPenalty": 8,
+    "neutralScore": 30
+  },
+  "timeLimitSec": 3,
+  "workers": 2,
+  "useSolver": true
+}

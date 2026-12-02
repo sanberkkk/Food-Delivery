@@ -1,8 +1,6 @@
 # YemekKapımda — tam yığın prototip
 
-// TODO: Istanbul - change Ankara!
-
-Ankara için **haftalık Anadolu ev yemeği aboneliği**. Akış: tercih topla → H3 ile hub'a bağla → hub başına az çeşitli, alerjen-güvenli 5 günlük menü üret → mutfağa porsiyon listesi ver.
+İstanbul için **haftalık Anadolu ev yemeği aboneliği**. Akış: tercih topla → H3 ile hub'a bağla → hub başına az çeşitli, alerjen-güvenli 5 günlük menü üret → mutfağa porsiyon listesi ver.
 
 Bu sürüm, teknik yapılandırma belgesindeki (`docs/YemekKapimda_teknik_yapilandirma.pdf`) mimarinin çalışan prototipidir. Önceki tek-süreçli Next.js demosunun eski README'si `docs/README.old.md` içindedir.
 
@@ -19,7 +17,7 @@ docker compose up --build
 | optimizer | http://localhost:8000/docs | FastAPI + Google OR-Tools CP-SAT — menü ve hub yeri (MCLP) |
 | db | localhost:5432 (yk/yk) | PostgreSQL 16 + PostGIS + h3-pg |
 
-İlk açılışta API, Flyway ile şemayı kurar ve `api/src/main/resources/seed/ankara.json`'dan 2 hub, 5 aday mutfak, 16 yemek, 14 alerjen ve 123 sentetik Ankara kullanıcısı yükler.
+İlk açılışta API, Flyway ile şemayı kurar ve `api/src/main/resources/seed/istanbul.json`'dan 2 hub (Kadıköy, Şişli), 5 aday mutfak, 30 yemek, 14 alerjen ve 200 sentetik İstanbul kullanıcısı yükler.
 
 Uçtan uca duman testi (compose ayaktayken):
 
@@ -30,7 +28,7 @@ Uçtan uca duman testi (compose ayaktayken):
 ### Sunum akışı
 
 1. **Özet** — sayılar ve yemek kataloğu (alerjenler malzemeden türetilir).
-2. **H3 harita** — res 8 talep hücreleri, hub halkaları (`gridDisk`), kapsanmayan talep. **MCLP** ile Sincan/Etimesgut gibi adaylardan en iyisini CP-SAT seçer. Haritaya tıklamak bekleme listesine pin düşer.
+2. **H3 harita** — res 8 talep hücreleri, hub halkaları (`gridDisk`), kapsanmayan talep. **MCLP** ile Pendik/Kartal gibi adaylardan en iyisini CP-SAT seçer. Haritaya tıklamak bekleme listesine pin düşer.
 3. **Tercihler** — Ayşe Demir (süt, ağır alerji) / Mehmet Kaya (gluten). 14 alerjen, KVKK açık rıza kutusu.
 4. Üst çubuk: **Cut-off: kilitle ve optimize et** → hafta `LOCKED`, hub başına iş kuyruğa girer; sayfa kendini yeniler.
 5. **Operasyon** — işler, çözücü istatistikleri (profil sayısı, kalite %, süre), bağımsız güvenlik doğrulaması, durum geçiş kaydı.

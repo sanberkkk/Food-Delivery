@@ -35,8 +35,8 @@ export function HexMap({ layers }: { layers: MapLayers }) {
         },
         layers: [{ id: "osm", type: "raster", source: "osm" }],
       },
-      center: [32.78, 39.94],
-      zoom: 10.2,
+      center: [29.05, 41.02],
+      zoom: 10.1,
     });
 
     map.on("load", () => {
