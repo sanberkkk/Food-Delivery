@@ -58,3 +58,5 @@ yk:
     token-ttl-minutes: ${YK_TOKEN_TTL_MINUTES:720}
     # Demo modunda oluşturulan örnek hesapların şifresi (admin@yemekkapimda.test vb.)
     demo-password: ${YK_DEMO_PASSWORD:demo12345}
+    # Demo USER hesabı açılacak seed kullanıcıları; e-posta kimlikten türer: user-selen → selen@yemekkapimda.test
+    demo-users: ${YK_DEMO_USERS:user-selen,user-burak,user-sanberk}

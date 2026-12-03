@@ -218,7 +218,7 @@ Kişi 1 sistemin omurgasını kurar: veri, kimlik, haftalık döngü ve optimize
 - [x] Yemeğin alerjenlerini malzemelerden türeten view; alerji alanının şifrelenmesi — view V1'de vardı (`dish_allergen`); şifreleme **pgcrypto yerine Java AES-256-GCM** (karar önerisi aşağıda)
 - [x] KVKK açık rıza kaydı (onay tarihi ve metin sürümü); rıza yoksa alerji kaydedilemez — `consent` tablosu (V101), `GET /api/v1/consents/health-data`
 
-> Hafta 2 kararları (ekip onayı bekliyor):
+> Hafta 2 kararları (ekipçe onaylandı, 3 Aralık):
 > - **Şifreleme Java'da kalır.** pgcrypto'da anahtar her sorguda veritabanına gönderilir ve DB loglarına/`pg_stat_statements`'a düşebilir; Java tarafında anahtar veritabanına hiç ulaşmaz. `key_version` sütunu anahtar değişimine hazır.
 > - **Beğeni yemek başına** (`dishScores`, 1–5). Malzeme puanı (plandaki `ingredientScores`) sözleşmeden çıkarıldı; optimizer zaten yemek puanı alıyor.
 > - **Abonelik MON–FRI, günde 1 öğün.** Optimizer 5 günlük, tek öğünlük model çözüyor; hafta sonu/2 öğün model değişikliği ister (Kişi 3). Günler Hafta 3'te sipariş oluşturulurken uygulanacak.
@@ -249,15 +249,15 @@ Kişi 2 üç rolün ekranlarını tek bir React (Next.js) uygulamasında yapar v
 
 **Hafta 1 — İskelet**
 
-- [ ] Demoyu `frontend/` klasörüne taşı; rol bazlı yönlendirme (`/app`, `/kitchen`, `/admin`)
-- [ ] `openapi-typescript` ile tip üretimi; `npm run mock` = Prism sahte sunucu
-- [ ] Ekranların kaba tel çerçevesi (wireframe), ekiple 15 dakikalık gözden geçirme
+- [x] Demoyu `frontend/` klasörüne taşı; rol bazlı yönlendirme (`/app`, `/kitchen`, `/admin`) — klasör adı **`web/`** olarak kaldı (compose, Dockerfile ve README zaten bu adı kullanıyor); eski demo ekranları `(demo)` route grubunda aynı adreslerde duruyor; rol yönlendirmesi `src/proxy.ts`
+- [x] `openapi-typescript` ile tip üretimi; `npm run mock` = Prism sahte sunucu — `npm run gen:api` → `src/lib/v1/schema.d.ts` (repoya girer, Docker derlemesi `contracts/`'a erişmez); `npm run mock` + `npm run dev:mock`
+- [x] Ekranların kaba tel çerçevesi (wireframe) — `/app/abonelik`, `/app/hafta`, `/kitchen`, `/admin` "Taslak" sayfaları; **ekiple 15 dakikalık gözden geçirme bekliyor**
 
 **Hafta 2 — Kullanıcı girişi**
 
-- [ ] Kayıt / giriş, JWT saklama
-- [ ] Adres sayfası: MapLibre haritasında pin → `PUT /me/address`; hizmet alanı dışındaysa açık uyarı
-- [ ] Tercih sayfası: alerjen onay kutuları + ayrı KVKK açık rıza onayı; malzeme puanı 1–5
+- [x] Kayıt / giriş, JWT saklama — `/giris`, `/kayit`; JWT httpOnly çerezde, yalnızca Next.js sunucusu API'ye gönderir; süresi dolan oturum `/cikis?expired=1`
+- [x] Adres sayfası: MapLibre haritasında pin → `PUT /me/address`; hizmet alanı dışındaysa açık uyarı — `/app/adres`, mutfak alanları haritada çerçeveli, pin sürüklenebilir
+- [x] Tercih sayfası: alerjen onay kutuları + ayrı KVKK açık rıza onayı; ~~malzeme~~ **yemek** puanı 1–5 (Hafta 2 kararı) — `/app/tercihler`
 
 **Hafta 3 — Haftalık deneyim**
 

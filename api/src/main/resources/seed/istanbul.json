@@ -690,11 +690,11 @@
  ],
  "users": [
   {
-   "id": "user-ayse",
-   "name": "Ayşe Demir",
-   "neighborhood": "Kadıköy",
-   "lat": 40.9885,
-   "lng": 29.0312,
+   "id": "user-selen",
+   "name": "Selen Göğüş",
+   "neighborhood": "Ayazağa",
+   "lat": 41.1167,
+   "lng": 28.9958,
    "allergies": [
     "sut"
    ],
@@ -708,11 +708,11 @@
    "source": "SUBSCRIBER"
   },
   {
-   "id": "user-mehmet",
-   "name": "Mehmet Kaya",
-   "neighborhood": "Şişli",
-   "lat": 41.0588,
-   "lng": 28.9861,
+   "id": "user-sanberk",
+   "name": "Sanberk Kalko",
+   "neighborhood": "Beylikdüzü",
+   "lat": 40.9820,
+   "lng": 28.6399,
    "allergies": [
     "gluten"
    ],
@@ -726,8 +726,8 @@
    "source": "SUBSCRIBER"
   },
   {
-   "id": "user-elif",
-   "name": "Elif Yıldız",
+   "id": "user-burak",
+   "name": "Burak Güllü",
    "neighborhood": "Beşiktaş",
    "lat": 41.0428,
    "lng": 29.0075,

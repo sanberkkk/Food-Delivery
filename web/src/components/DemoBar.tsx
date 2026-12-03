@@ -1,7 +1,7 @@
 import { lockWeek, resetDemo, retryFailedJobs, setDemoUser, transitionWeek } from "@/lib/actions";
 import type { UserSummary, Week } from "@/lib/types";
 
-const FEATURED = ["user-ayse", "user-mehmet", "user-elif"];
+const FEATURED = ["user-selen", "user-mehmet", "user-elif"];
 
 /** Demo kontrol çubuğu: gerçek sistemde bu adımları zamanlayıcı (cut-off) ve operasyon ekibi yapar. */
 export function DemoBar({
@@ -20,12 +20,26 @@ export function DemoBar({
     ...subscribers.filter((u) => FEATURED.includes(u.id)),
     ...subscribers.filter((u) => !FEATURED.includes(u.id)).slice(0, 25),
   ];
+  const known = options.some((u) => u.id === demoUserId);
   const s = week.status;
   return (
     <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-3 text-sm">
       <form action={setDemoUser} className="flex items-center gap-2">
         <label htmlFor="demo-user" className="text-[#7a6456]">Demo kullanıcı</label>
-        <select id="demo-user" name="userId" defaultValue={demoUserId} className="rounded-full border border-[#e6d5c3] bg-white px-3 py-1.5">
+        <select
+          id="demo-user"
+          name="userId"
+          // Çerezdeki kullanıcı listede yoksa (ör. seed değişti) tarayıcı ilk seçeneği gösterir ve seçilmiş gibi
+          // görünür; bunun yerine açıkça "seçin" yazsın.
+          defaultValue={known ? demoUserId : ""}
+          required
+          className="rounded-full border border-[#e6d5c3] bg-white px-3 py-1.5"
+        >
+          {!known && (
+            <option value="" disabled>
+              — kullanıcı seçin —
+            </option>
+          )}
           {options.map((u) => (
             <option key={u.id} value={u.id}>
               {u.name} · {u.neighborhood}

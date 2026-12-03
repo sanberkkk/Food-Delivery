@@ -3,19 +3,20 @@ import { STATUS_LABEL } from "@/lib/labels";
 import type { WeekStatus } from "@/lib/types";
 
 const LINKS = [
-  { href: "/", label: "Özet" },
+  { href: "/demo", label: "Özet" },
   { href: "/harita", label: "H3 harita" },
   { href: "/tercihler", label: "Tercihler" },
   { href: "/menu", label: "Haftalık menü" },
   { href: "/mutfak", label: "Mutfak" },
   { href: "/operasyon", label: "Operasyon" },
+  { href: "/giris", label: "Giriş →" },
 ];
 
 export function Nav({ status }: { status?: WeekStatus }) {
   return (
     <header className="sticky top-0 z-20 border-b border-[#e6d5c3] bg-[#f6efe4]/90 backdrop-blur">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-        <Link href="/" className="flex items-center gap-2">
+        <Link href="/demo" className="flex items-center gap-2">
           <span className="grid h-9 w-9 place-items-center rounded-full bg-[#b23a2f] text-sm font-semibold text-white">YK</span>
           <span>
             <span className="block font-[family-name:var(--font-display)] text-lg leading-none">YemekKapımda</span>

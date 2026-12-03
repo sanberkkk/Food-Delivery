@@ -3,7 +3,7 @@
 #   ./scripts/smoke.sh            (varsayılan API http://localhost:8080)
 set -euo pipefail
 API=${API:-http://localhost:8080}
-USER_ID=${USER_ID:-user-ayse}
+USER_ID=${USER_ID:-user-selen}
 j() { python3 -c "import json,sys; d=json.load(sys.stdin); print(eval(sys.argv[1]))" "$1"; }
 step() { printf '\n▶ %s\n' "$*"; }
 
@@ -24,7 +24,7 @@ echo "belirteçsiz /auth/me → HTTP $code"; [ "$code" = 401 ]
 ADMIN_TOKEN=$(login admin@yemekkapimda.test)
 curl -fsS "$API/api/v1/admin/accounts" -H "Authorization: Bearer $ADMIN_TOKEN" \
   | j 'str(len(d)) + " hesap, roller: " + ", ".join(sorted(set(x["role"] for x in d)))'
-USER_TOKEN=$(login ayse@yemekkapimda.test)
+USER_TOKEN=$(login selen@yemekkapimda.test)
 curl -fsS "$API/api/v1/auth/me" -H "Authorization: Bearer $USER_TOKEN" | j 'd["role"] + " " + str(d.get("userId"))'
 code=$(curl -s -o /dev/null -w '%{http_code}' "$API/api/v1/admin/accounts" -H "Authorization: Bearer $USER_TOKEN")
 echo "USER, admin ucunda → HTTP $code"; [ "$code" = 403 ]

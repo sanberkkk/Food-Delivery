@@ -9,14 +9,13 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * Demo modunda örnek hesaplar: 1 ADMIN, her hub için 1 KITCHEN, öne çıkan 3 kullanıcı için USER.
+ * Demo modunda örnek hesaplar: 1 ADMIN, her hub için 1 KITCHEN, yk.auth.demo-users listesindeki kullanıcılar için USER.
  * Varsa dokunmaz (e-posta benzersiz). Gerçek ortamda YK_DEMO_MODE=false iken hiç çalışmaz.
  */
 @Component
 public class DemoAccounts {
     private static final Logger log = LoggerFactory.getLogger(DemoAccounts.class);
     public static final String DOMAIN = "yemekkapimda.test";
-    private static final List<String> FEATURED_USERS = List.of("user-ayse", "user-mehmet", "user-elif");
 
     private final JdbcClient jdbc;
     private final AccountRepository accounts;
@@ -28,6 +27,12 @@ public class DemoAccounts {
         this.accounts = accounts;
         this.app = app;
         this.auth = auth;
+    }
+
+    /** application.yml → yk.auth.demo-users (YK_DEMO_USERS); seed'de olmayan kimlikler atlanır. */
+    private List<String> featuredUsers() {
+        List<String> ids = auth.demoUsers();
+        return ids == null || ids.isEmpty() ? List.of("__none__") : ids;
     }
 
     public void ensure() {
@@ -48,7 +53,7 @@ public class DemoAccounts {
             }
         }
         for (var u : jdbc.sql("select id, display_name from app_user where id in (:ids) order by id")
-                .param("ids", FEATURED_USERS)
+                .param("ids", featuredUsers())
                 .query((rs, i) -> new String[]{rs.getString("id"), rs.getString("display_name")}).list()) {
             String slug = u[0].startsWith("user-") ? u[0].substring(5) : u[0];
             if (accounts.insert(slug + "@" + DOMAIN, hash, Role.USER, u[1], u[0], null)) {

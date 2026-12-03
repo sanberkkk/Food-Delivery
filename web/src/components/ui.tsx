@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import type { ApiError } from "@/lib/api";
 
 export function PageHead({ title, children }: { title: string; children?: ReactNode }) {
   return (
@@ -34,17 +33,29 @@ export function Pill({ children, tone = "neutral" }: { children: ReactNode; tone
   return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${tones[tone]}`}>{children}</span>;
 }
 
-export function ApiDown({ error }: { error: ApiError }) {
+/** API hatası kartı. Gerçek kesinti ile "veri bulunamadı" gibi hataları ayırır. */
+export function ApiDown({ error }: { error: { status: number; code: string; message: string } }) {
+  const down = error.code === "API_DOWN" || error.status >= 500;
+  const missingDemoUser = error.code === "NOT_FOUND" && error.message.startsWith("kullanıcı");
+  const title = down ? "Arka uç yanıt vermedi" : missingDemoUser ? "Seçili demo kullanıcı bulunamadı" : "İstek tamamlanamadı";
   return (
-    <Panel className="border-l-4 border-[#b23a2f]">
-      <h2 className="font-[family-name:var(--font-display)] text-xl">Arka uç yanıt vermedi</h2>
+    <Panel className={`border-l-4 ${down ? "border-[#b23a2f]" : "border-[#d4a054]"}`}>
+      <h2 className="font-[family-name:var(--font-display)] text-xl">{title}</h2>
       <p className="mt-2 text-sm text-[#5c4639]">
         {error.message} <span className="text-[#7a6456]">({error.code})</span>
       </p>
-      <p className="mt-3 text-sm text-[#5c4639]">
-        Tüm yığını başlatmak için depo kökünde <code className="rounded bg-[#f6efe4] px-1">docker compose up --build</code>{" "}
-        çalıştırın; web arayüzü API’ye <code className="rounded bg-[#f6efe4] px-1">API_URL</code> üzerinden bağlanır.
-      </p>
+      {down && (
+        <p className="mt-3 text-sm text-[#5c4639]">
+          Tüm yığını başlatmak için depo kökünde <code className="rounded bg-[#f6efe4] px-1">docker compose up --build</code>{" "}
+          çalıştırın; web arayüzü API’ye <code className="rounded bg-[#f6efe4] px-1">API_URL</code> üzerinden bağlanır.
+        </p>
+      )}
+      {missingDemoUser && (
+        <p className="mt-3 text-sm text-[#5c4639]">
+          Tarayıcınız daha önce seçilmiş, artık veride olmayan bir kullanıcıyı hatırlıyor (seed değişmiş olabilir). Üstteki
+          “Demo kullanıcı” listesinden birini seçip <strong>Seç</strong>’e basın.
+        </p>
+      )}
     </Panel>
   );
 }

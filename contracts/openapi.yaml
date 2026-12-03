@@ -617,9 +617,9 @@ components:
       type: object
       required: [accessToken, tokenType, expiresIn, role, accountId]
       properties:
-        accessToken: { type: string, description: "Authorization: Bearer <accessToken>" }
+        accessToken: { type: string, description: "Authorization: Bearer <accessToken>", example: "eyJhbGciOiJIUzI1NiJ9.e30.mock" }
         tokenType: { type: string, const: Bearer }
-        expiresIn: { type: integer, description: saniye }
+        expiresIn: { type: integer, minimum: 1, description: saniye, example: 43200 }
         role: { $ref: "#/components/schemas/Role" }
         accountId: { type: string }
         userId: { type: [string, "null"], description: Adres girilene kadar null }
@@ -681,6 +681,19 @@ components:
           description: Kapasite cut-off'ta kontrol edilir; burada yalnızca kapsama ve çapraz bulaşma.
         source: { type: string, enum: [SUBSCRIBER, WAITLIST] }
         effectiveFrom: { type: string, enum: [THIS_WEEK, NEXT_WEEK] }
+      example:
+        userId: user-ayse
+        lat: 40.9903
+        lng: 29.029
+        neighborhood: Kadıköy
+        h3R7: "871ec9021ffffff"
+        h3R8: "881ec90213fffff"
+        h3R9: "891ec902123ffff"
+        hubId: hub-kadikoy
+        hubName: Kadıköy
+        reason: ATANABILIR
+        source: SUBSCRIBER
+        effectiveFrom: THIS_WEEK
 
     Allergen:
       type: object
