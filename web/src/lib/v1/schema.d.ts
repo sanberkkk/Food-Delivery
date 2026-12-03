@@ -717,6 +717,8 @@ export interface paths {
                     };
                     content?: never;
                 };
+                400: components["responses"]["BadRequest"];
+                409: components["responses"]["Conflict"];
             };
         };
         delete?: never;
@@ -1283,6 +1285,7 @@ export interface components {
             hubReason?: string;
             items: {
                 orderItemId?: string;
+                feedbackScore?: number;
                 /** Format: date */
                 date: string;
                 scheduled?: boolean;

@@ -10,7 +10,7 @@ services:
       POSTGRES_USER: yk
       POSTGRES_PASSWORD: yk
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - dbdata:/var/lib/postgresql/data
     healthcheck:
@@ -24,7 +24,7 @@ services:
       context: .
       dockerfile: optimizer/Dockerfile
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     # Yatay ölçek: docker compose up --scale optimizer=3 (portu kaldırıp API'yi bir yük dengeleyiciye yönlendirerek)
 
   api:
@@ -38,7 +38,7 @@ services:
       OPTIMIZER_MODE: ${OPTIMIZER_MODE:-real}
       OPTIMIZER_TIME_LIMIT_SEC: "10"
       JOB_CONCURRENCY: "4"
-      YK_DEMO_MODE: "true"
+      YK_DEMO_MODE: ${YK_DEMO_MODE:-true}
       YK_CORS_ORIGINS: http://localhost:3000
       # Gizli değerler .env dosyasından okunur (bkz. .env.example). .env yoksa aşağıdaki
       # açıkça "demo" olan varsayılanlar kullanılır — üretimde asla.
@@ -46,7 +46,7 @@ services:
       YK_JWT_SECRET: ${YK_JWT_SECRET:-ZGV2LW9ubHktand0LXNlY3JldC1kby1ub3QtdXNlLWluLXByb2Q=}
       YK_DEMO_PASSWORD: ${YK_DEMO_PASSWORD:-demo12345}
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     depends_on:
       db:
         condition: service_healthy
@@ -58,7 +58,7 @@ services:
     environment:
       API_URL: http://api:8080
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     depends_on:
       - api
 

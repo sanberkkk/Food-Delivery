@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
 @Service
 public class WeekOrderService {
     public record Dish(String dishId, String name, List<String> allergens) {}
-    public record Item(LocalDate date, Boolean scheduled, Dish dish, String source, String productionStatus) {}
+    public record Item(LocalDate date, Boolean scheduled, Dish dish, String source, String productionStatus, String orderItemId, Integer feedbackScore) {}
     public record Order(String weekId, String status, String hubId, String hubName, String hubReason,
                         OffsetDateTime cutoffAt, List<Item> items) {}
 
@@ -31,11 +31,12 @@ public class WeekOrderService {
     private final com.yemekkapimda.api.planning.SwapService swaps;
     private final com.yemekkapimda.api.geo.HubRepository hubs;
     private final com.yemekkapimda.api.planning.ProductionService production;
+    private final FeedbackService feedback;
 
     public WeekOrderService(WeekService weeks, PlanQueryService plans, SubscriptionRepository subscriptions,
                             CatalogRepository catalog, JdbcClient jdbc,
                             com.yemekkapimda.api.planning.SwapService swaps,
-                            com.yemekkapimda.api.geo.HubRepository hubs, com.yemekkapimda.api.planning.ProductionService production) {
+                            com.yemekkapimda.api.geo.HubRepository hubs, com.yemekkapimda.api.planning.ProductionService production, FeedbackService feedback) {
         this.weeks = weeks;
         this.plans = plans;
         this.subscriptions = subscriptions;
@@ -44,6 +45,7 @@ public class WeekOrderService {
         this.swaps = swaps;
         this.hubs = hubs;
         this.production = production;
+        this.feedback = feedback;
     }
 
     private int dayIndex(WeekService.Week week, LocalDate date) {
@@ -88,6 +90,7 @@ public class WeekOrderService {
                         .optional().orElse(null);
         Map<String, CatalogRepository.Dish> dishes = catalog.dishes().stream()
                 .collect(Collectors.toMap(CatalogRepository.Dish::id, d -> d));
+        Map<Integer, Integer> scores = feedback.scores(week.id(), userId);
         List<Item> items = new ArrayList<>();
         boolean visible = week.status() != WeekStatus.DRAFT && week.status() != WeekStatus.LOCKED;
         for (int day = 0; day < OptimizationJobService.DAYS; day++) {
@@ -95,7 +98,8 @@ public class WeekOrderService {
             var d = assigned == null ? null : dishes.get(assigned.dishId());
             Dish dish = d == null ? null : new Dish(d.id(), d.name(), List.copyOf(d.allergens()));
             Boolean scheduled = schedule == null ? null : schedule.contains(day);
-            items.add(new Item(week.startsOn().plusDays(day), scheduled, dish, dish == null ? null : assigned.source(), dish == null || plan.hubId() == null ? null : production.status(week, plan.hubId(), day)));
+            items.add(new Item(week.startsOn().plusDays(day), scheduled, dish, dish == null ? null : assigned.source(), dish == null || plan.hubId() == null ? null : production.status(week, plan.hubId(), day),
+                    dish == null ? null : week.id() + ":" + day, dish == null ? null : scores.get(day)));
         }
         return new Order(week.id(), week.status().name(), plan.hubId(), plan.hubName(), plan.hubReason(), week.cutoffAt(), items);
     }

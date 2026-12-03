@@ -163,3 +163,19 @@ export async function kitchenCommand(_prev: FormState, form: FormData): Promise<
   revalidatePath("/admin");
   return { ok: "Üretim durumu güncellendi." };
 }
+
+export async function saveFeedback(_prev: FormState, form: FormData): Promise<FormState> {
+  const orderItemId = String(form.get("orderItemId") ?? "");
+  const score = Number(form.get("score"));
+  if (!orderItemId || !Number.isInteger(score) || score < 1 || score > 5) {
+    return { error: "1 ile 5 arasında bir puan seçin." };
+  }
+  try {
+    await unwrap(v1.POST("/me/feedback", { ...(await auth()), body: { orderItemId, score } }));
+  } catch (e) {
+    if (e instanceof V1Error && e.status === 401) redirect("/cikis?expired=1");
+    return { error: message(e) };
+  }
+  revalidatePath("/app/hafta");
+  return { ok: "Puanınız kaydedildi." };
+}

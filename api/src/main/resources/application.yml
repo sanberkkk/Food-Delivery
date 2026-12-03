@@ -47,7 +47,7 @@ yk:
   health-key: ${YK_HEALTH_KEY:ZGV2LW9ubHkta2V5LWRvLW5vdC11c2UtaW4tcHJvZCE=}
   health-key-version: 1
   # Demo modu: sıfırlama ve elle durum geçişleri için uç noktaları açar
-  demo-mode: ${YK_DEMO_MODE:true}
+  demo-mode: ${YK_DEMO_MODE:false}
   cors-origins: ${YK_CORS_ORIGINS:http://localhost:3000}
   # contracts/model-params.yaml varietyPenalty ile aynı.
   variety-penalty: 40

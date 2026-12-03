@@ -27,28 +27,31 @@ class AccessPolicyTest {
 
     @Test
     void openEndpointsNeedNoToken() throws Exception {
-        assertThat(AccessPolicy.decide(rule("open"), true, null)).isEqualTo(ALLOW);
+        assertThat(AccessPolicy.decide(rule("open"), true, true, null)).isEqualTo(ALLOW);
     }
 
     @Test
     void protectedEndpointsNeedAToken() throws Exception {
-        assertThat(AccessPolicy.decide(rule("anyone"), true, null)).isEqualTo(UNAUTHENTICATED);
-        assertThat(AccessPolicy.decide(rule("anyone"), true, USER)).isEqualTo(ALLOW);
+        assertThat(AccessPolicy.decide(rule("anyone"), true, true, null)).isEqualTo(UNAUTHENTICATED);
+        assertThat(AccessPolicy.decide(rule("anyone"), true, true, USER)).isEqualTo(ALLOW);
     }
 
     @Test
     void rolesAreEnforced() throws Exception {
-        assertThat(AccessPolicy.decide(rule("admin"), true, USER)).isEqualTo(FORBIDDEN);
-        assertThat(AccessPolicy.decide(rule("admin"), true, KITCHEN)).isEqualTo(FORBIDDEN);
-        assertThat(AccessPolicy.decide(rule("admin"), true, ADMIN)).isEqualTo(ALLOW);
-        assertThat(AccessPolicy.decide(rule("kitchen"), true, KITCHEN)).isEqualTo(ALLOW);
-        assertThat(AccessPolicy.decide(rule("kitchen"), true, ADMIN)).isEqualTo(ALLOW);
-        assertThat(AccessPolicy.decide(rule("kitchen"), true, USER)).isEqualTo(FORBIDDEN);
+        assertThat(AccessPolicy.decide(rule("admin"), true, true, USER)).isEqualTo(FORBIDDEN);
+        assertThat(AccessPolicy.decide(rule("admin"), true, true, KITCHEN)).isEqualTo(FORBIDDEN);
+        assertThat(AccessPolicy.decide(rule("admin"), true, true, ADMIN)).isEqualTo(ALLOW);
+        assertThat(AccessPolicy.decide(rule("kitchen"), true, true, KITCHEN)).isEqualTo(ALLOW);
+        assertThat(AccessPolicy.decide(rule("kitchen"), true, true, ADMIN)).isEqualTo(ALLOW);
+        assertThat(AccessPolicy.decide(rule("kitchen"), true, true, USER)).isEqualTo(FORBIDDEN);
     }
 
     @Test
     void v1EndpointWithoutRuleIsClosedButLegacyDemoStaysOpen() {
-        assertThat(AccessPolicy.decide(null, true, ADMIN)).isEqualTo(MISSING_RULE);
-        assertThat(AccessPolicy.decide(null, false, null)).isEqualTo(ALLOW);
+        assertThat(AccessPolicy.decide(null, true, true, ADMIN)).isEqualTo(MISSING_RULE);
+        assertThat(AccessPolicy.decide(null, false, true, null)).isEqualTo(ALLOW);
+        assertThat(AccessPolicy.decide(null, false, false, null)).isEqualTo(MISSING_RULE);
+        assertThat(AccessPolicy.decide(null, false, false, ADMIN)).isEqualTo(MISSING_RULE);
+        assertThat(AccessPolicy.decide(null, true, false, ADMIN)).isEqualTo(MISSING_RULE);
     }
 }

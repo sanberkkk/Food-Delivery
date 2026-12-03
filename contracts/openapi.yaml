@@ -352,9 +352,10 @@ paths:
   /me/feedback:
     post:
       tags: [me]
-      x-status: planned
+      x-status: implemented
       x-week: 5
       summary: Teslim sonrası puan
+      description: Yalnızca oturum sahibinin teslim edilmiş öğünü. Aynı öğünün puanı güncellenebilir.
       requestBody:
         required: true
         content:
@@ -367,6 +368,8 @@ paths:
                 score: { type: integer, minimum: 1, maximum: 5 }
       responses:
         "204": { description: Kaydedildi }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { $ref: "#/components/responses/Conflict" }
 
   /kitchen/hubs/{hubId}/production:
     get:
@@ -885,7 +888,8 @@ components:
             type: object
             required: [date]
             properties:
-              orderItemId: { type: string }
+              orderItemId: { type: string, description: Oturum sahibine göre haftanın öğün kimliği }
+              feedbackScore: { type: integer, minimum: 1, maximum: 5 }
               date: { type: string, format: date }
               scheduled: { type: boolean }
               productionStatus:

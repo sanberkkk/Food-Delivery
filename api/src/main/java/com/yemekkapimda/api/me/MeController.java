@@ -45,12 +45,14 @@ public class MeController {
     private final PreferenceService preferences;
     private final SubscriptionService subscriptions;
     private final WeekOrderService orders;
+    private final FeedbackService feedback;
 
-    public MeController(MeService me, PreferenceService preferences, SubscriptionService subscriptions, WeekOrderService orders) {
+    public MeController(MeService me, PreferenceService preferences, SubscriptionService subscriptions, WeekOrderService orders, FeedbackService feedback) {
         this.me = me;
         this.preferences = preferences;
         this.subscriptions = subscriptions;
         this.orders = orders;
+        this.feedback = feedback;
     }
 
     @GetMapping("/address")
@@ -97,6 +99,15 @@ public class MeController {
             @org.springframework.web.bind.annotation.PathVariable("date") @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate date,
             @Valid @RequestBody SwapBody body) {
         return orders.swap(weekId, me.userId(user), date, body.dishId());
+    }
+
+    public record FeedbackBody(@jakarta.validation.constraints.NotBlank @Size(max = 32) String orderItemId,
+                               @jakarta.validation.constraints.Min(1) @jakarta.validation.constraints.Max(5) int score) {}
+
+    @org.springframework.web.bind.annotation.PostMapping("/feedback")
+    @org.springframework.web.bind.annotation.ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
+    public void feedback(@RequestAttribute(AuthInterceptor.ATTR) AuthUser user, @Valid @RequestBody FeedbackBody body) {
+        feedback.save(me.userId(user), body.orderItemId(), body.score());
     }
 
     @GetMapping("/subscription")

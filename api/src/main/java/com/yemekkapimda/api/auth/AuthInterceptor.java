@@ -19,9 +19,11 @@ public class AuthInterceptor implements HandlerInterceptor {
     public static final String ATTR = "yk.auth";
 
     private final JwtService jwt;
+    private final com.yemekkapimda.api.config.AppProperties props;
 
-    public AuthInterceptor(JwtService jwt) {
+    public AuthInterceptor(JwtService jwt, com.yemekkapimda.api.config.AppProperties props) {
         this.jwt = jwt;
+        this.props = props;
     }
 
     @Override
@@ -37,7 +39,7 @@ public class AuthInterceptor implements HandlerInterceptor {
         if (user != null) {
             request.setAttribute(ATTR, user);
         }
-        switch (AccessPolicy.decide(rule, isApiV1(hm), user)) {
+        switch (AccessPolicy.decide(rule, isApiV1(hm), props.demoMode(), user)) {
             case ALLOW:
                 return true;
             case UNAUTHENTICATED:

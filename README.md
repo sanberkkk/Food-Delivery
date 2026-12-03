@@ -38,7 +38,7 @@ Uçtan uca duman testi (compose ayaktayken):
 ## Kimlik doğrulama ve API v1 (Kişi 1 · Hafta 1)
  
 Sözleşme: `contracts/openapi.yaml` (`x-status: implemented | planned`). Yeni uçlar `/api/v1` altında ve JWT ister;
-mevcut web arayüzünün kullandığı eski `/api/...` demo uçları G3'e kadar açık kalır.
+eski `/api/...` demo uçları yalnızca `YK_DEMO_MODE=true` iken açık kalır. Compose varsayılanı yerel demo modudur; portlar yalnızca localhost üzerinde yayınlanır.
  
 | Uç nokta | Kim |
 |---|---|
@@ -156,3 +156,11 @@ cd web && npm install && API_URL=http://localhost:8080 npm run dev
 - **api** birden çok kopya çalışabilir: iş kuyruğu `SKIP LOCKED` ile, cut-off ShedLock ile tek seferlik.
 - Darboğaz menü çözümü değil, cut-off anındaki toplu iş: hub sayısı × gün başına süre sınırı (`OPTIMIZER_TIME_LIMIT_SEC`).
  
+
+### Yerel demo doğrulaması
+
+- Abone olarak iki gün seçin, admin panelinden haftayı kilitleyin, yalnızca seçilen günlere yemek atandığını kontrol edin.
+- Uygun alternatif varsa yemeği değiştirin, ardından menüyü mutfağa gönderin.
+- İlgili mutfakta bir günü üretime alıp teslim edin; diğer mutfak ve günler değişmemeli.
+- Abone yalnızca teslim edilen öğünü 1–5 arasında puanlayabilir. Puan yenilemede korunmalı, aynı öğünün puanı güncellenebilmelidir.
+- Demo modu kapalıyken eski demo API uçları 403 vermelidir. Bu ayar demo ekranlarını devre dışı bırakır; mevcut demo hesaplarını silmez. Gerçek dağıtım için ayrı gizli anahtarlar, hesaplar ve güvenlik incelemesi gerekir.

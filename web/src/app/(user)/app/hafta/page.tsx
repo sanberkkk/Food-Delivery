@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FeedbackForm } from "@/components/v1/FeedbackForm";
 import { SwapForm } from "@/components/v1/SwapForm";
 import { ApiDown, PageHead, Panel, Pill } from "@/components/ui";
 import { auth, load, v1, type Schemas } from "@/lib/v1/client";
@@ -58,6 +59,7 @@ export default async function WeekPage() {
               <p className="text-lg font-medium">{item.dish.name}</p>
               <p className="text-sm text-[#5c4639]">{item.dish.allergens.length ? `Kayıtlı alerjenler: ${item.dish.allergens.join(", ")}` : "Katalogda belirtilen alerjen yok."}</p>
               {item.source === "SWAP" && <Pill tone="ok">Değiştirildi</Pill>}
+              {item.productionStatus === "DELIVERED" && item.orderItemId && <FeedbackForm key={item.orderItemId} orderItemId={item.orderItemId} savedScore={item.feedbackScore} />}
               {order.status === "OPTIMIZED" && (() => {
                 const available = options.get(item.date);
                 return available?.ok ? <SwapForm weekId={order.weekId} date={item.date} options={available.data} />

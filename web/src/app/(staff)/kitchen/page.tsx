@@ -35,7 +35,7 @@ export default async function KitchenPage({ searchParams }: { searchParams: Prom
     <div className="grid gap-3 sm:grid-cols-3"><Stat label="Porsiyon" value={total} /><Stat label="Yemek çeşidi" value={p.items.length} /><Stat label="Kapasite" value={capacity ? `%${percent}` : "—"} hint={`${total} / ${capacity} porsiyon`} /></div>
     <Panel className="space-y-4">
       <h2 className="font-[family-name:var(--font-display)] text-xl">Üretim listesi</h2>
-      <progress className="h-3 w-full accent-[#708443]" value={total} max={Math.max(capacity, total, 1)} />
+      <div role="progressbar" aria-label="Kapasite doluluk oranı" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, percent)} className="h-3 w-full overflow-hidden rounded-full bg-[#e6d5c3]"><div className="h-full rounded-full bg-[#708443]" style={{ width: `${Math.min(100, percent)}%` }} /></div>
       {!visible ? <p>Operasyon ekibi menüyü onayladığında üretim listesi yayınlanacak.</p> : !p.items.length ? <p>Bu gün için üretim bulunmuyor.</p> : <div className="divide-y divide-[#e6d5c3]">{p.items.map(item => <div key={item.dishId} className="flex justify-between gap-3 py-3"><div><strong>{item.name}</strong><p className="text-sm text-[#7a6456]">{item.allergens?.length ? item.allergens.join(", ") : "Katalogda belirtilen alerjen yok"}</p></div><Pill>{item.portions} porsiyon</Pill></div>)}</div>}
     </Panel>
     <Panel><h2 className="font-medium">Mutfakta işlenen alerjenler</h2><p className="mt-2 text-sm">{p.allergenFlags?.join(", ") || "Kayıtlı bayrak yok."}</p></Panel>
