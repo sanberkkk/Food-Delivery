@@ -35,6 +35,35 @@ Uçtan uca duman testi (compose ayaktayken):
 6. **Haftalık menü** — 5 gün; değişim penceresinde yalnızca o günün hub menüsündeki güvenli yemeklere geçiş.
 7. **Mutfak** — hub × gün porsiyon listesi ve kapasite doluluğu. Üst çubuktan `CONFIRMED → IN_PRODUCTION → DELIVERED`.
 
+## Kimlik doğrulama ve API v1 (Kişi 1 · Hafta 1)
+
+Sözleşme: `contracts/openapi.yaml` (`x-status: implemented | planned`). Yeni uçlar `/api/v1` altında ve JWT ister;
+mevcut web arayüzünün kullandığı eski `/api/...` demo uçları G3'e kadar açık kalır.
+
+| Uç nokta | Kim |
+|---|---|
+| `POST /api/v1/auth/register` · `POST /api/v1/auth/login` | herkes → `accessToken` |
+| `GET /api/v1/auth/me` | giriş yapmış herkes |
+| `GET /api/v1/admin/accounts` | ADMIN |
+
+Demo modunda (`YK_DEMO_MODE=true`) şu hesaplar otomatik açılır, şifre `demo12345` (`YK_DEMO_PASSWORD`):
+`admin@yemekkapimda.test` (ADMIN), `mutfak.kadikoy@…`, `mutfak.sisli@…` (KITCHEN), `ayse@…`, `mehmet@…`, `elif@…` (USER).
+
+```bash
+TOKEN=$(curl -s -X POST localhost:8080/api/v1/auth/login -H 'content-type: application/json' \
+  -d '{"email":"admin@yemekkapimda.test","password":"demo12345"}' | python3 -c 'import json,sys;print(json.load(sys.stdin)["accessToken"])')
+curl -s localhost:8080/api/v1/admin/accounts -H "Authorization: Bearer $TOKEN"
+```
+
+- Yetki kuralı uç noktanın üstündeki `@Access(Role...)` ek açıklamasıyla verilir; `/api/v1` altında kuralı olmayan uç nokta
+  kapalıdır (403 `MISSING_ACCESS_RULE`), yani yeni bir uç nokta yanlışlıkla açık kalmaz.
+- Şifreler PBKDF2-HMAC-SHA256 (600.000 iterasyon, kullanıcı başına tuz); JWT HS256. İkisi de JDK ile, ek kütüphane yok.
+- Gizli değerler `.env` dosyasından okunur: `cp .env.example .env` ve anahtarları `openssl rand -base64 48` ile üretin.
+
+**Python olmadan backend geliştirme:** `OPTIMIZER_MODE=mock docker compose up db api` — API, Python servisine gitmeden
+`MockOptimizer` ile kurallara uyan (alerjen, ağır alerji/hub, günde tek yemek) basit bir menü üretir. Gerçek çözümün örneği:
+`contracts/examples/menu-solve-response-small.json`.
+
 ## Mimari
 
 ```

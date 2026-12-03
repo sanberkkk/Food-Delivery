@@ -2,6 +2,7 @@ package com.yemekkapimda.api.seed;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yemekkapimda.api.auth.DemoAccounts;
 import com.yemekkapimda.api.config.AppProperties;
 import com.yemekkapimda.api.geo.H3Service;
 import com.yemekkapimda.api.user.UserRepository;
@@ -47,9 +48,10 @@ public class DataSeeder implements ApplicationRunner {
     private final WeekService weeks;
     private final AppProperties props;
     private final TransactionTemplate tx;
+    private final DemoAccounts demoAccounts;
 
     public DataSeeder(JdbcClient jdbc, ObjectMapper json, H3Service h3, UserRepository users, WeekService weeks,
-                      AppProperties props, TransactionTemplate tx) {
+                      AppProperties props, TransactionTemplate tx, DemoAccounts demoAccounts) {
         this.jdbc = jdbc;
         this.json = json;
         this.h3 = h3;
@@ -57,6 +59,7 @@ public class DataSeeder implements ApplicationRunner {
         this.weeks = weeks;
         this.props = props;
         this.tx = tx;
+        this.demoAccounts = demoAccounts;
     }
 
     @Override
@@ -64,6 +67,9 @@ public class DataSeeder implements ApplicationRunner {
         long n = jdbc.sql("select count(*) from allergen").query(Long.class).single();
         if (n == 0) {
             tx.executeWithoutResult(status -> seed());
+        } else {
+            // Veri zaten varsa (eski bir geliştirme veritabanı) yalnızca eksik demo hesaplarını ekle.
+            tx.executeWithoutResult(status -> demoAccounts.ensure());
         }
     }
 
@@ -71,7 +77,8 @@ public class DataSeeder implements ApplicationRunner {
     @Transactional
     public void reset() {
         jdbc.sql("""
-                truncate table meal_assignment, menu_day, optimization_job, hub_assignment, week_batch_approval,
+                truncate table user_account, meal_assignment, menu_day, optimization_job, hub_assignment,
+                    week_batch_approval,
                     week_transition, week,
                     user_preference, user_health, app_user, hub_candidate, hub_allergen_flag, service_area, hub,
                     dish_ingredient, dish, ingredient_allergen, ingredient, allergen cascade""").update();
@@ -152,6 +159,7 @@ public class DataSeeder implements ApplicationRunner {
                     .param("m", order++).param("id", u.get("id").asText()).update();
         }
         createUpcomingWeek();
+        demoAccounts.ensure();
         log.info("Demo verisi yüklendi: {} kullanıcı", users.count());
     }
 

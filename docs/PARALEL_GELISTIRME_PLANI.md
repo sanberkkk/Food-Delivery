@@ -206,11 +206,11 @@ Kişi 1 sistemin omurgasını kurar: veri, kimlik, haftalık döngü ve optimize
 
 **Hafta 1 — Temel ve sözleşme**
 
-- [ ] `openapi.yaml` ilk sürümü (Kişi 2 ile birlikte; demodaki `lib/types.ts` başlangıç), `enums.md`
-- [ ] `docker-compose.yml`: db (postgis + h3-pg imajı), backend, optimizer, frontend
-- [ ] Spring Boot iskeleti, Flyway, `V100__core_*.sql` tabloları
-- [ ] JWT ile kayıt/giriş, üç rol
-- [ ] Sahte `/solve` istemcisi: `contracts/examples/solve-response.json` döner
+- [x] `openapi.yaml` ilk sürümü (Kişi 2 ile birlikte; demodaki `lib/types.ts` başlangıç), `enums.md` — `contracts/openapi.yaml` taslak; Kişi 2'nin gözden geçirmesi bekleniyor
+- [x] `docker-compose.yml`: db (postgis + h3-pg imajı), backend, optimizer, frontend — gizli değerler `.env` / `.env.example`
+- [x] Spring Boot iskeleti, Flyway, `V100__core_*.sql` tabloları — `V100__core_auth.sql` (`user_account`); Boot hâlâ 3.3.x, 4.0 geçişi açık
+- [x] JWT ile kayıt/giriş, üç rol — `/api/v1/auth/*`, `@Access(Role...)`
+- [x] Sahte `/solve` istemcisi — `OPTIMIZER_MODE=mock` (`MockOptimizer`, isteğe göre geçerli yanıt üretir); örnek yanıt `contracts/examples/menu-solve-response-small.json`
 
 **Hafta 2 — Kullanıcı verisi**
 

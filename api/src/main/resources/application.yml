@@ -13,6 +13,9 @@ spring:
       maximum-pool-size: ${DB_POOL_SIZE:10}
   flyway:
     enabled: true
+    # Plan: Kişi 1 V100–V199, Kişi 3 V200–V299 aralığında paralel migration yazar. V201'i uygulanmış bir
+    # veritabanına sonradan gelen V100'ün de çalışabilmesi için sıra dışı uygulamaya izin verilir.
+    out-of-order: true
   jackson:
     default-property-inclusion: non_null
   lifecycle:
@@ -29,6 +32,8 @@ management:
 
 yk:
   optimizer-url: ${OPTIMIZER_URL:http://localhost:8000}
+  # real: Python servisi | mock: Python olmadan MockOptimizer (backend'i tek başına geliştirmek için)
+  optimizer-mode: ${OPTIMIZER_MODE:real}
   # Hub başına toplam çözüm süresi (sn); gün başına süre = bu / gün sayısı
   optimizer-time-limit-sec: ${OPTIMIZER_TIME_LIMIT_SEC:10}
   optimizer-workers: ${OPTIMIZER_WORKERS:2}
@@ -47,3 +52,9 @@ yk:
   # contracts/model-params.yaml varietyPenalty ile aynı.
   variety-penalty: 40
   max-repeat: 2
+  auth:
+    # HS256 anahtarı, base64, en az 32 bayt. Varsayılan yalnızca geliştirme içindir; üretimde .env'den gelir.
+    jwt-secret: ${YK_JWT_SECRET:ZGV2LW9ubHktand0LXNlY3JldC1kby1ub3QtdXNlLWluLXByb2Q=}
+    token-ttl-minutes: ${YK_TOKEN_TTL_MINUTES:720}
+    # Demo modunda oluşturulan örnek hesapların şifresi (admin@yemekkapimda.test vb.)
+    demo-password: ${YK_DEMO_PASSWORD:demo12345}

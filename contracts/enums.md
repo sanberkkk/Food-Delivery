@@ -32,3 +32,24 @@ OR-Tools `StatusName`: `OPTIMAL`, `FEASIBLE`, `INFEASIBLE`, `UNKNOWN`, …
 ## Haftalık sipariş (backend, Kişi 1)
 
 `DRAFT` → `LOCKED` → `OPTIMIZED` → `CONFIRMED` → `IN_PRODUCTION` → `DELIVERED`; ayrıca `CANCELLED`.
+
+## Roller (JWT `role` alanı, Kişi 1)
+
+| Rol | Kim | Erişir |
+| --- | --- | --- |
+| `USER` | Abone. Kayıt (`POST /api/v1/auth/register`) her zaman bu rolü verir | `/api/v1/me/**` |
+| `KITCHEN` | Hub mutfağı; hesap bir hub'a bağlıdır (`hubId`) | `/api/v1/kitchen/**` |
+| `ADMIN` | Operasyon | `/api/v1/admin/**` ve `/api/v1/kitchen/**` |
+
+KITCHEN ve ADMIN hesaplarını yalnızca yönetim açar (demo modunda seed oluşturur).
+
+## Kimlik doğrulama hata kodları (`application/problem+json` → `code`)
+
+| HTTP | `code` | Anlamı |
+| --- | --- | --- |
+| 400 | `INVALID_EMAIL`, `WEAK_PASSWORD`, `VALIDATION` | Kayıt/giriş gövdesi geçersiz |
+| 401 | `INVALID_CREDENTIALS` | E-posta veya şifre hatalı (hangisi olduğu söylenmez) |
+| 401 | `UNAUTHENTICATED` | Belirteç yok, geçersiz ya da süresi dolmuş → yeniden giriş |
+| 403 | `FORBIDDEN` | Giriş var ama rol yetmiyor |
+| 409 | `EMAIL_TAKEN` | Bu e-posta ile hesap var |
+

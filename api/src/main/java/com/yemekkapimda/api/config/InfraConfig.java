@@ -1,5 +1,6 @@
 package com.yemekkapimda.api.config;
 
+import com.yemekkapimda.api.auth.AuthInterceptor;
 import net.javacrumbs.shedlock.core.LockProvider;
 import net.javacrumbs.shedlock.provider.jdbctemplate.JdbcTemplateLockProvider;
 import org.springframework.context.annotation.Bean;
@@ -9,9 +10,12 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import javax.sql.DataSource;
+import java.time.Clock;
+import java.time.ZoneId;
 
 @Configuration
 public class InfraConfig {
@@ -51,14 +55,30 @@ public class InfraConfig {
         return ex;
     }
 
+    /**
+     * Tüm zaman kuralları (JWT süresi; ileride cut-off ve demo saati) bu saatten okunur.
+     * Plan: "Clock soyutlaması" — testte ve demoda sabit/ileri alınmış saat verilebilir.
+     */
     @Bean
-    public WebMvcConfigurer corsConfigurer(AppProperties props) {
+    public Clock clock(AppProperties props) {
+        return Clock.system(ZoneId.of(props.zone()));
+    }
+
+    @Bean
+    public WebMvcConfigurer webConfigurer(AppProperties props, AuthInterceptor auth) {
         return new WebMvcConfigurer() {
             @Override
             public void addCorsMappings(CorsRegistry registry) {
                 registry.addMapping("/api/**")
                         .allowedOrigins(props.corsOrigins().split(","))
-                        .allowedMethods("GET", "POST", "PUT", "DELETE");
+                        .allowedMethods("GET", "POST", "PUT", "DELETE")
+                        .exposedHeaders("WWW-Authenticate");
+            }
+
+            @Override
+            public void addInterceptors(InterceptorRegistry registry) {
+                // Kural yola değil uç noktanın @Access ek açıklamasına bakar; tüm API'ye uygulanır.
+                registry.addInterceptor(auth).addPathPatterns("/api/**");
             }
         };
     }

@@ -1,0 +1,742 @@
+openapi: 3.1.0
+info:
+  title: YemekKapımda API
+  version: 0.1.0
+  summary: Frontend ↔ Backend sözleşmesi (sahibi Kişi 1)
+  description: |
+    Planın Hafta 1 taslağı. Her uç noktada `x-status` var:
+
+    - `implemented`: backend'de çalışıyor, bu şemaya uyuyor.
+    - `planned`: biçim önerisi; ilgili haftada uygulanacak. Kişi 2 mock'u (Prism) bunlarla kurabilir.
+
+    Kurallar (bkz. `docs/PARALEL_GELISTIRME_PLANI.md` → Yazım kuralları):
+    JSON alanları camelCase; H3 hücresi daima 15 karakter hex **metin**; tarih ISO 8601;
+    hafta `2026-W50`; para kuruş tamsayı; hatalar RFC 9457 `application/problem+json` + `code`.
+
+    Geçiş dönemi: mevcut web arayüzü hâlâ eski demo uçlarını (`/api/overview`, `/api/weeks/current`, …)
+    kimlik doğrulamasız kullanır. Bunlar G3'e (frontend gerçek API'ye geçince) kadar açık kalır ve bu
+    sözleşmenin parçası değildir.
+servers:
+  - url: http://localhost:8080/api/v1
+    description: docker compose
+security:
+  - bearerAuth: []
+tags:
+  - name: auth
+  - name: me
+    description: USER rolü
+  - name: catalog
+  - name: kitchen
+    description: KITCHEN (kendi hub'ı) ve ADMIN
+  - name: admin
+    description: ADMIN
+
+paths:
+  /auth/register:
+    post:
+      tags: [auth]
+      x-status: implemented
+      summary: Kayıt (her zaman USER rolü)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RegisterRequest" }
+            example: { email: "ornek@yemekkapimda.test", password: "en-az-8-karakter", displayName: "Örnek Kullanıcı" }
+      responses:
+        "201":
+          description: Hesap açıldı, oturum belirteci döner
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TokenResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409":
+          description: "`EMAIL_TAKEN`"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+
+  /auth/login:
+    post:
+      tags: [auth]
+      x-status: implemented
+      summary: Giriş
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginRequest" }
+            example: { email: "ayse@yemekkapimda.test", password: "demo12345" }
+      responses:
+        "200":
+          description: Oturum belirteci
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TokenResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401":
+          description: "`INVALID_CREDENTIALS` — e-posta mı şifre mi yanlış, söylenmez"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+
+  /auth/me:
+    get:
+      tags: [auth]
+      x-status: implemented
+      summary: Belirteçteki kimlik (rol bazlı yönlendirme için)
+      responses:
+        "200":
+          description: Oturum sahibi
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthUser" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+
+  /admin/accounts:
+    get:
+      tags: [admin]
+      x-status: implemented
+      summary: Hesap listesi (şifre özeti dönmez)
+      responses:
+        "200":
+          description: Hesaplar
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Account" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /me/address:
+    put:
+      tags: [me]
+      x-status: planned
+      x-week: 2
+      summary: Haritada pin → H3 hücresi ve hub
+      description: H3 hücresini backend/veritabanı hesaplar; hizmet alanı dışındaysa `hubId` null.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AddressRequest" }
+      responses:
+        "200":
+          description: Hücre ve hub
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AddressResponse" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /allergens:
+    get:
+      tags: [catalog]
+      x-status: planned
+      x-week: 2
+      summary: Alerjen listesi (contracts/enums.md)
+      responses:
+        "200":
+          description: Alerjenler
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Allergen" }
+
+  /ingredients:
+    get:
+      tags: [catalog]
+      x-status: planned
+      x-week: 2
+      summary: Malzeme listesi (puanlama için)
+      responses:
+        "200":
+          description: Malzemeler
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Ingredient" }
+
+  /me/preferences:
+    get:
+      tags: [me]
+      x-status: planned
+      x-week: 2
+      summary: Alerji ve beğeniler
+      responses:
+        "200":
+          description: Tercihler
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Preferences" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+    put:
+      tags: [me]
+      x-status: planned
+      x-week: 2
+      summary: Alerji ve beğenileri kaydet (yalnızca hafta DRAFT iken)
+      description: Alerji varsa KVKK açık rızası zorunlu (`CONSENT_REQUIRED`). Hafta kilitliyse 409 `PREFERENCES_LOCKED`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Preferences" }
+      responses:
+        "200":
+          description: Kaydedildi
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Preferences" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /me/subscription:
+    get:
+      tags: [me]
+      x-status: planned
+      x-week: 2
+      summary: Sabit abonelik takvimi
+      responses:
+        "200":
+          description: Abonelik
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Subscription" }
+    put:
+      tags: [me]
+      x-status: planned
+      x-week: 2
+      summary: Abonelik günlerini güncelle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Subscription" }
+      responses:
+        "200":
+          description: Güncellendi
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Subscription" }
+
+  /me/weeks/{weekId}/order:
+    get:
+      tags: [me]
+      x-status: planned
+      x-week: 3
+      summary: Haftalık sipariş — durum ve günlük atanmış yemekler
+      parameters:
+        - $ref: "#/components/parameters/WeekId"
+      responses:
+        "200":
+          description: Sipariş
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WeekOrder" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /me/weeks/{weekId}/alternatives:
+    get:
+      tags: [me]
+      x-status: planned
+      x-week: 4
+      summary: O günün hub menüsünde kullanıcıya uygun yemekler (değişim için)
+      parameters:
+        - $ref: "#/components/parameters/WeekId"
+        - name: date
+          in: query
+          required: true
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: Alternatifler
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/DishOption" }
+
+  /me/weeks/{weekId}/order/items/{date}:
+    put:
+      tags: [me]
+      x-status: planned
+      x-week: 4
+      summary: Yemek değişimi (yalnızca OPTIMIZED; çeşit sayısı değişmez)
+      parameters:
+        - $ref: "#/components/parameters/WeekId"
+        - name: date
+          in: path
+          required: true
+          schema: { type: string, format: date }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [dishId]
+              properties:
+                dishId: { type: string }
+      responses:
+        "200":
+          description: Güncel sipariş
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WeekOrder" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /me/feedback:
+    post:
+      tags: [me]
+      x-status: planned
+      x-week: 5
+      summary: Teslim sonrası puan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [orderItemId, score]
+              properties:
+                orderItemId: { type: string }
+                score: { type: integer, minimum: 1, maximum: 5 }
+      responses:
+        "204": { description: Kaydedildi }
+
+  /kitchen/hubs/{hubId}/production:
+    get:
+      tags: [kitchen]
+      x-status: planned
+      x-week: 4
+      summary: Günlük üretim listesi
+      description: KITCHEN yalnızca kendi `hubId`'sini görür; başka hub → 403.
+      parameters:
+        - $ref: "#/components/parameters/HubId"
+        - name: date
+          in: query
+          required: true
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: Üretim listesi
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProductionDay" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /kitchen/hubs/{hubId}/production/{date}/start:
+    post:
+      tags: [kitchen]
+      x-status: planned
+      x-week: 4
+      summary: CONFIRMED → IN_PRODUCTION
+      parameters:
+        - $ref: "#/components/parameters/HubId"
+        - $ref: "#/components/parameters/DatePath"
+      responses:
+        "200":
+          description: Güncel liste
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProductionDay" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /kitchen/hubs/{hubId}/production/{date}/deliver:
+    post:
+      tags: [kitchen]
+      x-status: planned
+      x-week: 4
+      summary: IN_PRODUCTION → DELIVERED (teslimat simüle)
+      parameters:
+        - $ref: "#/components/parameters/HubId"
+        - $ref: "#/components/parameters/DatePath"
+      responses:
+        "200":
+          description: Güncel liste
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProductionDay" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /admin/heatmap:
+    get:
+      tags: [admin]
+      x-status: planned
+      x-week: 4
+      summary: Talep ısı haritası
+      parameters:
+        - name: res
+          in: query
+          required: true
+          schema: { type: integer, enum: [7, 8] }
+        - name: weekId
+          in: query
+          schema: { type: string, pattern: "^\\d{4}-W\\d{2}$" }
+      responses:
+        "200":
+          description: Hücre başına talep
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [cell, count]
+                  properties:
+                    cell: { $ref: "#/components/schemas/H3Cell" }
+                    count: { type: integer, minimum: 0 }
+
+  /admin/hubs:
+    get:
+      tags: [admin]
+      x-status: planned
+      x-week: 4
+      summary: Hub'lar ve hizmet alanı hücreleri
+      responses:
+        "200":
+          description: Hub'lar
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [hubId, cell, serviceCells]
+                  properties:
+                    hubId: { type: string }
+                    name: { type: string }
+                    cell: { $ref: "#/components/schemas/H3Cell" }
+                    serviceRing: { type: integer }
+                    serviceCells:
+                      type: array
+                      items: { $ref: "#/components/schemas/H3Cell" }
+
+  /admin/optimization-runs:
+    get:
+      tags: [admin]
+      x-status: planned
+      x-week: 4
+      summary: Optimizasyon çalışmaları (süre, durum, doğrulama)
+      parameters:
+        - name: weekId
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Çalışmalar
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/OptimizationRun" }
+
+  /admin/demo/advance:
+    post:
+      tags: [admin]
+      x-status: planned
+      x-week: 4
+      summary: Demo saatini ilerlet — haftayı bir sonraki duruma geçir
+      responses:
+        "200":
+          description: Yeni hafta durumu
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Week" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /admin/demo/reset:
+    post:
+      tags: [admin]
+      x-status: planned
+      x-week: 5
+      summary: Demo verisini sıfırla
+      responses:
+        "204": { description: Sıfırlandı }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        HS256. Talepler: `sub` (hesap id), `role` (USER|KITCHEN|ADMIN), `email`, `uid` (app_user, varsa),
+        `hub` (yalnızca KITCHEN), `iat`, `exp`, `iss` = "yemekkapimda". Varsayılan ömür 12 saat.
+
+  parameters:
+    WeekId:
+      name: weekId
+      in: path
+      required: true
+      schema: { type: string, pattern: "^\\d{4}-W\\d{2}$", example: "2026-W50" }
+    HubId:
+      name: hubId
+      in: path
+      required: true
+      schema: { type: string }
+    DatePath:
+      name: date
+      in: path
+      required: true
+      schema: { type: string, format: date }
+
+  responses:
+    BadRequest:
+      description: Geçersiz istek (`VALIDATION`, `INVALID_EMAIL`, `WEAK_PASSWORD`, …)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Unauthenticated:
+      description: "`UNAUTHENTICATED` — belirteç yok, geçersiz ya da süresi dolmuş"
+      headers:
+        WWW-Authenticate:
+          schema: { type: string }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Forbidden:
+      description: "`FORBIDDEN` — rol yetmiyor"
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    NotFound:
+      description: "`NOT_FOUND`"
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Conflict:
+      description: İş kuralı (ör. `PREFERENCES_LOCKED`, `SWAP_WINDOW_CLOSED`, izin verilmeyen durum geçişi)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+
+  schemas:
+    Problem:
+      type: object
+      description: RFC 9457 + makine okunur `code`
+      required: [status, code]
+      properties:
+        type: { type: string, default: "about:blank" }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string, description: Kullanıcıya gösterilebilir Türkçe mesaj }
+        instance: { type: string }
+        code: { type: string, example: UNAUTHENTICATED }
+        fields:
+          type: array
+          items: { type: string }
+          description: Yalnızca `VALIDATION` hatasında
+
+    Role:
+      type: string
+      enum: [USER, KITCHEN, ADMIN]
+
+    RegisterRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, minLength: 8, maxLength: 128 }
+        displayName: { type: string, maxLength: 80 }
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, maxLength: 128 }
+
+    TokenResponse:
+      type: object
+      required: [accessToken, tokenType, expiresIn, role, accountId]
+      properties:
+        accessToken: { type: string, description: "Authorization: Bearer <accessToken>" }
+        tokenType: { type: string, const: Bearer }
+        expiresIn: { type: integer, description: saniye }
+        role: { $ref: "#/components/schemas/Role" }
+        accountId: { type: string }
+        userId: { type: [string, "null"], description: Adres girilene kadar null }
+        hubId: { type: [string, "null"], description: Yalnızca KITCHEN }
+
+    AuthUser:
+      type: object
+      required: [accountId, role]
+      properties:
+        accountId: { type: string }
+        email: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+        userId: { type: [string, "null"] }
+        hubId: { type: [string, "null"] }
+
+    Account:
+      type: object
+      required: [id, email, role, displayName, createdAt]
+      properties:
+        id: { type: string }
+        email: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+        displayName: { type: string }
+        userId: { type: [string, "null"] }
+        hubId: { type: [string, "null"] }
+        createdAt: { type: string, format: date-time }
+        lastLoginAt: { type: [string, "null"], format: date-time }
+
+    H3Cell:
+      type: string
+      pattern: "^[0-9a-f]{15}$"
+      description: H3 v4 hücre kimliği. Daima metin; JavaScript'te Number() ile çevirmeyin.
+      example: "891ec8a4a93ffff"
+
+    AddressRequest:
+      type: object
+      required: [lat, lng]
+      properties:
+        lat: { type: number, minimum: -90, maximum: 90 }
+        lng: { type: number, minimum: -180, maximum: 180 }
+
+    AddressResponse:
+      type: object
+      required: [h3R9, hubId]
+      properties:
+        h3R9: { $ref: "#/components/schemas/H3Cell" }
+        hubId: { type: [string, "null"], description: Hizmet alanı dışındaysa null }
+        reason: { type: string, description: "Hub atanamadıysa neden (ör. KAPSAMA_DISI)" }
+
+    Allergen:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, example: sut }
+        name: { type: string, example: Süt }
+
+    Ingredient:
+      type: object
+      required: [id, name, allergens]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        allergens:
+          type: array
+          items: { type: string }
+
+    Preferences:
+      type: object
+      required: [allergens]
+      properties:
+        allergens:
+          type: array
+          items: { type: string }
+        severeAllergy: { type: boolean, default: false }
+        consent:
+          type: boolean
+          description: KVKK açık rızası; `allergens` boş değilse true olmalı
+        consentVersion: { type: string, description: Onaylanan metnin sürümü }
+        ingredientScores:
+          type: object
+          additionalProperties: { type: integer, minimum: 1, maximum: 5 }
+          description: Plandaki biçim — malzeme kimliği → 1–5
+        dishScores:
+          type: object
+          additionalProperties: { type: integer, minimum: 1, maximum: 5 }
+          description: |
+            AÇIK KARAR: mevcut prototip yemek başına beğeni tutuyor. Hafta 2'de ikisinden biri seçilecek;
+            seçilmeyen alan kaldırılır (3 onay).
+        editable: { type: boolean, readOnly: true, description: Hafta DRAFT mı }
+
+    Subscription:
+      type: object
+      required: [days, mealsPerDay]
+      properties:
+        days:
+          type: array
+          items: { type: string, enum: [MON, TUE, WED, THU, FRI, SAT, SUN] }
+        mealsPerDay: { type: integer, minimum: 1, maximum: 2 }
+        status: { type: string, enum: [ACTIVE, UNPAID, CANCELED, EXPIRED], readOnly: true }
+
+    WeekStatus:
+      type: string
+      enum: [DRAFT, LOCKED, OPTIMIZED, CONFIRMED, IN_PRODUCTION, DELIVERED, CANCELLED]
+
+    Week:
+      type: object
+      required: [id, status, startsOn, cutoffAt]
+      properties:
+        id: { type: string, example: "2026-W50" }
+        label: { type: string }
+        startsOn: { type: string, format: date }
+        cutoffAt: { type: string, format: date-time }
+        status: { $ref: "#/components/schemas/WeekStatus" }
+
+    DishOption:
+      type: object
+      required: [dishId, name, allergens]
+      properties:
+        dishId: { type: string }
+        name: { type: string }
+        allergens:
+          type: array
+          items: { type: string }
+        score: { type: integer, minimum: 1, maximum: 5 }
+
+    WeekOrder:
+      type: object
+      required: [weekId, status, items]
+      properties:
+        weekId: { type: string }
+        status: { $ref: "#/components/schemas/WeekStatus" }
+        hubId: { type: [string, "null"] }
+        cutoffAt: { type: string, format: date-time }
+        items:
+          type: array
+          items:
+            type: object
+            required: [date]
+            properties:
+              orderItemId: { type: string }
+              date: { type: string, format: date }
+              dish: { $ref: "#/components/schemas/DishOption" }
+              source: { type: string, enum: [OPTIMIZER, GREEDY, SWAP] }
+
+    ProductionDay:
+      type: object
+      required: [hubId, date, status, items]
+      properties:
+        hubId: { type: string }
+        date: { type: string, format: date }
+        status: { $ref: "#/components/schemas/WeekStatus" }
+        capacityPortions: { type: integer }
+        items:
+          type: array
+          items:
+            type: object
+            required: [dishId, name, portions]
+            properties:
+              dishId: { type: string }
+              name: { type: string }
+              portions: { type: integer, minimum: 0 }
+              allergens:
+                type: array
+                items: { type: string }
+
+    OptimizationRun:
+      type: object
+      required: [id, hubId, weekId, status]
+      properties:
+        id: { type: string }
+        hubId: { type: string }
+        weekId: { type: string }
+        status: { type: string, enum: [QUEUED, RUNNING, DONE, FAILED] }
+        resultStatus: { type: string, enum: [OK, DEGRADED, FAILED] }
+        attempts: { type: integer }
+        seconds: { type: number }
+        qualityPct: { type: [number, "null"] }
+        validationOk: { type: boolean }
+        lastError: { type: [string, "null"] }
+        finishedAt: { type: [string, "null"], format: date-time }

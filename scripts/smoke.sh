@@ -15,6 +15,20 @@ step "Demo sıfırla + hafta"
 curl -fsS -X POST "$API/api/demo/reset" >/dev/null
 curl -fsS "$API/api/weeks/current" | j 'd["week"]["id"] + " " + d["week"]["status"]'
 
+step "Kimlik doğrulama (/api/v1, JWT)"
+PASS=${DEMO_PASSWORD:-demo12345}
+login() { curl -fsS -X POST "$API/api/v1/auth/login" -H 'content-type: application/json' \
+  -d "{\"email\":\"$1\",\"password\":\"$PASS\"}" | j 'd["accessToken"]'; }
+code=$(curl -s -o /dev/null -w '%{http_code}' "$API/api/v1/auth/me")
+echo "belirteçsiz /auth/me → HTTP $code"; [ "$code" = 401 ]
+ADMIN_TOKEN=$(login admin@yemekkapimda.test)
+curl -fsS "$API/api/v1/admin/accounts" -H "Authorization: Bearer $ADMIN_TOKEN" \
+  | j 'str(len(d)) + " hesap, roller: " + ", ".join(sorted(set(x["role"] for x in d)))'
+USER_TOKEN=$(login ayse@yemekkapimda.test)
+curl -fsS "$API/api/v1/auth/me" -H "Authorization: Bearer $USER_TOKEN" | j 'd["role"] + " " + str(d.get("userId"))'
+code=$(curl -s -o /dev/null -w '%{http_code}' "$API/api/v1/admin/accounts" -H "Authorization: Bearer $USER_TOKEN")
+echo "USER, admin ucunda → HTTP $code"; [ "$code" = 403 ]
+
 step "Tercih güncelle (KVKK rızası olmadan → 400 beklenir)"
 code=$(curl -s -o /dev/null -w '%{http_code}' -X PUT "$API/api/users/$USER_ID/preferences" -H 'content-type: application/json' \
   -d '{"allergies":["sut"],"severe":false,"likes":{},"consent":false}')
@@ -50,5 +64,9 @@ step "MCLP (k=1)"
 curl -fsS -X POST "$API/api/geo/mclp?k=1&ring=4" | j 'd["status"] + " seçilen=" + str([s["id"] for s in d["selected"]]) + " kapsanmayan " + str(d["uncoveredWeightBefore"]) + "→" + str(d["uncoveredWeightAfter"])'
 
 step "Durum: mutfağa onay"
+# Kişi 3'ün kapısı: minimum partinin altında yemek varsa önce admin onayı gerekir.
+if [ "$(curl -fsS "$API/api/weeks/current" | j 'len(d.get("shortBatches") or [])')" != "0" ]; then
+  curl -fsS -X POST "$API/api/weeks/current/batch-approval" >/dev/null && echo "kısa parti istisnası onaylandı"
+fi
 curl -fsS -X POST "$API/api/weeks/current/transition" -H 'content-type: application/json' -d '{"to":"CONFIRMED"}' | j 'd["week"]["status"]'
 echo; echo "✓ duman testi tamam"

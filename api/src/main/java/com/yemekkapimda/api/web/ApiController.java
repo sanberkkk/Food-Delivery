@@ -242,6 +242,7 @@ public class ApiController {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("optimizerUp", optimizer.healthy());
         out.put("optimizerUrl", props.optimizerUrl());
+        out.put("optimizerMode", optimizer.mock() ? "mock" : "real");
         out.put("dbExtensions", hubs.extensions());
         out.put("jobConcurrency", props.jobConcurrency());
         out.put("timeLimitSec", props.optimizerTimeLimitSec());

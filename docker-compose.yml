@@ -34,12 +34,17 @@ services:
       DB_USER: yk
       DB_PASSWORD: yk
       OPTIMIZER_URL: http://optimizer:8000
+      # real | mock — mock: Python servisi olmadan menü üretir (yalnızca geliştirme)
+      OPTIMIZER_MODE: ${OPTIMIZER_MODE:-real}
       OPTIMIZER_TIME_LIMIT_SEC: "10"
       JOB_CONCURRENCY: "4"
       YK_DEMO_MODE: "true"
       YK_CORS_ORIGINS: http://localhost:3000
-      # KVKK: üretimde gizli yönetiminden gelmeli. Bu değer yalnızca demo içindir.
-      YK_HEALTH_KEY: ZGV2LW9ubHkta2V5LWRvLW5vdC11c2UtaW4tcHJvZCE=
+      # Gizli değerler .env dosyasından okunur (bkz. .env.example). .env yoksa aşağıdaki
+      # açıkça "demo" olan varsayılanlar kullanılır — üretimde asla.
+      YK_HEALTH_KEY: ${YK_HEALTH_KEY:-ZGV2LW9ubHkta2V5LWRvLW5vdC11c2UtaW4tcHJvZCE=}
+      YK_JWT_SECRET: ${YK_JWT_SECRET:-ZGV2LW9ubHktand0LXNlY3JldC1kby1ub3QtdXNlLWluLXByb2Q=}
+      YK_DEMO_PASSWORD: ${YK_DEMO_PASSWORD:-demo12345}
     ports:
       - "8080:8080"
     depends_on:

@@ -1,0 +1,250 @@
+{
+  "hubId": "hub-kadikoy",
+  "weekId": "2026-W50",
+  "status": "OK",
+  "weekMenu": [
+    "mercimek",
+    "tavuk-sote",
+    "turlu"
+  ],
+  "days": [
+    {
+      "day": 0,
+      "menu": [
+        {
+          "dishId": "tavuk-sote",
+          "portions": 4
+        }
+      ],
+      "solver": {
+        "status": "OPTIMAL",
+        "objective": 142.0,
+        "bound": 142.0,
+        "gapPct": 0.0,
+        "seconds": 0.009,
+        "fallback": false,
+        "minBatchRelaxed": false,
+        "variables": 29
+      }
+    },
+    {
+      "day": 1,
+      "menu": [
+        {
+          "dishId": "tavuk-sote",
+          "portions": 4
+        }
+      ],
+      "solver": {
+        "status": "OPTIMAL",
+        "objective": 142.0,
+        "bound": 142.0,
+        "gapPct": 0.0,
+        "seconds": 0.003,
+        "fallback": false,
+        "minBatchRelaxed": false,
+        "variables": 29
+      }
+    },
+    {
+      "day": 2,
+      "menu": [
+        {
+          "dishId": "turlu",
+          "portions": 4
+        }
+      ],
+      "solver": {
+        "status": "OPTIMAL",
+        "objective": 132.0,
+        "bound": 132.0,
+        "gapPct": 0.0,
+        "seconds": 0.002,
+        "fallback": false,
+        "minBatchRelaxed": false,
+        "variables": 19
+      }
+    },
+    {
+      "day": 3,
+      "menu": [
+        {
+          "dishId": "turlu",
+          "portions": 4
+        }
+      ],
+      "solver": {
+        "status": "OPTIMAL",
+        "objective": 132.0,
+        "bound": 132.0,
+        "gapPct": 0.0,
+        "seconds": 0.003,
+        "fallback": false,
+        "minBatchRelaxed": false,
+        "variables": 19
+      }
+    },
+    {
+      "day": 4,
+      "menu": [
+        {
+          "dishId": "mercimek",
+          "portions": 4
+        }
+      ],
+      "solver": {
+        "status": "OPTIMAL",
+        "objective": 122.0,
+        "bound": 122.0,
+        "gapPct": 0.0,
+        "seconds": 0.002,
+        "fallback": false,
+        "minBatchRelaxed": false,
+        "variables": 15
+      }
+    }
+  ],
+  "assignments": [
+    {
+      "ref": "p3",
+      "day": 0,
+      "dishId": "tavuk-sote",
+      "score": 30
+    },
+    {
+      "ref": "p4",
+      "day": 0,
+      "dishId": "tavuk-sote",
+      "score": 50
+    },
+    {
+      "ref": "p1",
+      "day": 0,
+      "dishId": "tavuk-sote",
+      "score": 40
+    },
+    {
+      "ref": "p2",
+      "day": 0,
+      "dishId": "tavuk-sote",
+      "score": 30
+    },
+    {
+      "ref": "p3",
+      "day": 1,
+      "dishId": "tavuk-sote",
+      "score": 30
+    },
+    {
+      "ref": "p4",
+      "day": 1,
+      "dishId": "tavuk-sote",
+      "score": 50
+    },
+    {
+      "ref": "p1",
+      "day": 1,
+      "dishId": "tavuk-sote",
+      "score": 40
+    },
+    {
+      "ref": "p2",
+      "day": 1,
+      "dishId": "tavuk-sote",
+      "score": 30
+    },
+    {
+      "ref": "p3",
+      "day": 2,
+      "dishId": "turlu",
+      "score": 30
+    },
+    {
+      "ref": "p4",
+      "day": 2,
+      "dishId": "turlu",
+      "score": 30
+    },
+    {
+      "ref": "p1",
+      "day": 2,
+      "dishId": "turlu",
+      "score": 30
+    },
+    {
+      "ref": "p2",
+      "day": 2,
+      "dishId": "turlu",
+      "score": 50
+    },
+    {
+      "ref": "p3",
+      "day": 3,
+      "dishId": "turlu",
+      "score": 30
+    },
+    {
+      "ref": "p4",
+      "day": 3,
+      "dishId": "turlu",
+      "score": 30
+    },
+    {
+      "ref": "p1",
+      "day": 3,
+      "dishId": "turlu",
+      "score": 30
+    },
+    {
+      "ref": "p2",
+      "day": 3,
+      "dishId": "turlu",
+      "score": 50
+    },
+    {
+      "ref": "p3",
+      "day": 4,
+      "dishId": "mercimek",
+      "score": 30
+    },
+    {
+      "ref": "p4",
+      "day": 4,
+      "dishId": "mercimek",
+      "score": 30
+    },
+    {
+      "ref": "p1",
+      "day": 4,
+      "dishId": "mercimek",
+      "score": 30
+    },
+    {
+      "ref": "p2",
+      "day": 4,
+      "dishId": "mercimek",
+      "score": 40
+    }
+  ],
+  "unassignable": [
+    {
+      "ref": "p0",
+      "reason": "HUB_CROSS_CONTACT"
+    }
+  ],
+  "validation": {
+    "ok": true,
+    "violations": []
+  },
+  "stats": {
+    "users": 5,
+    "assignableUsers": 4,
+    "profiles": 4,
+    "maxVariables": 29,
+    "seconds": 0.019,
+    "objective": 670.0,
+    "idealUpperBound": 720.0,
+    "qualityPct": 93.06,
+    "fallbackDays": 0
+  }
+}
