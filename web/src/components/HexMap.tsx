@@ -12,7 +12,7 @@ export type MapLayers = {
   candidates: { id: string; name: string; lat: number; lng: number; cell: string }[];
 };
 
-export function HexMap({ layers }: { layers: MapLayers }) {
+export function HexMap({ layers, readOnly = false }: { layers: MapLayers; readOnly?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
 
@@ -81,7 +81,7 @@ export function HexMap({ layers }: { layers: MapLayers }) {
       map.on("mousemove", "demand-fill", () => (map.getCanvas().style.cursor = "crosshair"));
     });
 
-    map.on("click", async (event: MapMouseEvent) => {
+    if (!readOnly) map.on("click", async (event: MapMouseEvent) => {
       if ((event.originalEvent.target as HTMLElement).closest(".maplibregl-marker")) return;
       const name = window.prompt("Bekleme listesine isim", "Yeni talep");
       if (name === null) return;

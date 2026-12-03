@@ -133,3 +133,33 @@ export async function swapDish(_prev: FormState, form: FormData): Promise<FormSt
   revalidatePath("/app/hafta");
   return { ok: "Yemeğiniz değiştirildi." };
 }
+
+export async function adminCommand(_prev: FormState, form: FormData): Promise<FormState> {
+  const { sendAdminCommand } = await import("./admin");
+  try {
+    await sendAdminCommand(String(form.get("weekId") ?? ""), String(form.get("operation") ?? ""));
+  } catch (e) {
+    if (e instanceof V1Error && e.status === 401) redirect("/cikis?expired=1");
+    return { error: message(e) };
+  }
+  revalidatePath("/admin");
+  return { ok: "İşlem tamamlandı." };
+}
+
+export async function kitchenCommand(_prev: FormState, form: FormData): Promise<FormState> {
+  const hubId = String(form.get("hubId") ?? "");
+  const date = String(form.get("date") ?? "");
+  const operation = String(form.get("operation") ?? "");
+  if (operation !== "start" && operation !== "deliver") return { error: "Geçersiz işlem." };
+  try {
+    const opts = { ...(await auth()), params: { path: { hubId, date } } };
+    if (operation === "start") await unwrap(v1.POST("/kitchen/hubs/{hubId}/production/{date}/start", opts));
+    else await unwrap(v1.POST("/kitchen/hubs/{hubId}/production/{date}/deliver", opts));
+  } catch (e) {
+    if (e instanceof V1Error && e.status === 401) redirect("/cikis?expired=1");
+    return { error: message(e) };
+  }
+  revalidatePath("/kitchen");
+  revalidatePath("/admin");
+  return { ok: "Üretim durumu güncellendi." };
+}

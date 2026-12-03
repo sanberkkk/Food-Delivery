@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { StaffCommand } from "@/components/v1/StaffCommand";
 import { ApiDown, PageHead, Panel, Pill, Stat } from "@/components/ui";
 import { auth, load, v1 } from "@/lib/v1/client";
 
@@ -29,6 +30,7 @@ export default async function KitchenPage({ searchParams }: { searchParams: Prom
     <Panel className="space-y-3">
       <div className="flex flex-wrap justify-between gap-2"><strong>Üretim günü</strong><Pill tone={visible ? "ok" : "warn"}>{LABELS[p.status] ?? p.status}</Pill></div>
       <div className="flex flex-wrap gap-2">{dates.map(d => <Link key={d.date} href={`/kitchen?date=${d.date}`} aria-current={d.date === p.date ? "page" : undefined} className={`rounded-full px-4 py-2 text-sm ${d.date === p.date ? "bg-[#2b1c12] text-white" : "bg-[#f6efe4]"}`}>{d.name} · {d.date.slice(8)}</Link>)}</div>
+      {total > 0 && (p.status === "CONFIRMED" || p.status === "IN_PRODUCTION") && <StaffCommand key={`${p.date}-${p.status}`} kind="kitchen" fields={{ hubId: p.hubId, date: p.date, operation: p.status === "CONFIRMED" ? "start" : "deliver" }} label={p.status === "CONFIRMED" ? "Üretime başla" : "Teslim edildi"} />}
     </Panel>
     <div className="grid gap-3 sm:grid-cols-3"><Stat label="Porsiyon" value={total} /><Stat label="Yemek çeşidi" value={p.items.length} /><Stat label="Kapasite" value={capacity ? `%${percent}` : "—"} hint={`${total} / ${capacity} porsiyon`} /></div>
     <Panel className="space-y-4">

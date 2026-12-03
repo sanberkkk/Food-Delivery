@@ -849,6 +849,35 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/dashboard": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never };
+        get: {
+            parameters: { query?: never; header?: never; path?: never; cookie?: never };
+            requestBody?: never;
+            responses: {
+                200: { headers: { [name: string]: unknown }; content: { "application/json": {
+                    planning: Record<string, unknown>; system: Record<string, unknown>; map: Record<string, unknown>;
+                    kitchens: Record<string, unknown>[];
+                    productionDays: { hubId: string; date: string; status: components["schemas"]["WeekStatus"]; portions: number }[];
+                } } };
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never; post?: never; delete?: never; options?: never; head?: never; patch?: never; trace?: never;
+    };
+    "/admin/dashboard/command": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never };
+        post: {
+            parameters: { query?: never; header?: never; path?: never; cookie?: never };
+            requestBody: { content: { "application/json": { weekId: string; operation: "LOCK" | "RETRY" | "APPROVE" | "CONFIRM" } } };
+            responses: {
+                200: { headers: { [name: string]: unknown }; content: { "application/json": { ok: boolean } } };
+                403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
+            };
+        };
+        get?: never; put?: never; delete?: never; options?: never; head?: never; patch?: never; trace?: never;
+    };
     "/admin/heatmap": {
         parameters: {
             query?: never;
@@ -1257,6 +1286,7 @@ export interface components {
                 /** Format: date */
                 date: string;
                 scheduled?: boolean;
+                productionStatus?: components["schemas"]["WeekStatus"] | null;
                 dish?: components["schemas"]["DishOption"];
                 /** @enum {string} */
                 source?: "OPTIMIZER" | "GREEDY" | "SWAP";

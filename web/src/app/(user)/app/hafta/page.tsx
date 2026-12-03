@@ -8,7 +8,7 @@ const STATUS: Record<Schemas["WeekStatus"], { label: string; description: string
   LOCKED: { label: "Hesaplanıyor", description: "Tercihler kilitlendi. Haftalık menünüz hazırlanıyor." },
   OPTIMIZED: { label: "Menü hazır", description: "Haftalık yemekleriniz belirlendi. Uygun alternatifler varsa yemeğinizi değiştirebilirsiniz." },
   CONFIRMED: { label: "Onaylandı", description: "Menünüz kesinleşti ve mutfağa iletildi." },
-  IN_PRODUCTION: { label: "Üretimde", description: "Mutfak yemeklerinizi hazırlıyor." },
+  IN_PRODUCTION: { label: "Üretimde", description: "Haftanın üretim süreci başladı. Her günün durumunu aşağıdan takip edin." },
   DELIVERED: { label: "Teslim edildi", description: "Bu haftanın teslimat süreci tamamlandı." },
   CANCELLED: { label: "İptal edildi", description: "Bu haftanın siparişleri iptal edildi." },
 };
@@ -52,7 +52,7 @@ export default async function WeekPage() {
           <Panel key={item.date} className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-[family-name:var(--font-display)] text-lg capitalize">{dayFormat.format(new Date(`${item.date}T12:00:00Z`))}</h2>
-              <Pill tone={item.dish ? "ok" : "neutral"}>{item.dish ? "Atandı" : item.scheduled === false ? "Teslimat yok" : item.scheduled ? "Bekliyor" : "Belirsiz"}</Pill>
+              <Pill tone={item.dish ? "ok" : "neutral"}>{item.dish ? (item.productionStatus === "DELIVERED" ? "Teslim edildi" : item.productionStatus === "IN_PRODUCTION" ? "Üretimde" : item.productionStatus === "CONFIRMED" ? "Üretim bekliyor" : "Atandı") : item.scheduled === false ? "Teslimat yok" : item.scheduled ? "Bekliyor" : "Belirsiz"}</Pill>
             </div>
             {item.dish ? <>
               <p className="text-lg font-medium">{item.dish.name}</p>

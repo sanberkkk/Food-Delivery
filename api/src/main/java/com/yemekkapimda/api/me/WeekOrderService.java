@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
 @Service
 public class WeekOrderService {
     public record Dish(String dishId, String name, List<String> allergens) {}
-    public record Item(LocalDate date, Boolean scheduled, Dish dish, String source) {}
+    public record Item(LocalDate date, Boolean scheduled, Dish dish, String source, String productionStatus) {}
     public record Order(String weekId, String status, String hubId, String hubName, String hubReason,
                         OffsetDateTime cutoffAt, List<Item> items) {}
 
@@ -30,11 +30,12 @@ public class WeekOrderService {
     private final JdbcClient jdbc;
     private final com.yemekkapimda.api.planning.SwapService swaps;
     private final com.yemekkapimda.api.geo.HubRepository hubs;
+    private final com.yemekkapimda.api.planning.ProductionService production;
 
     public WeekOrderService(WeekService weeks, PlanQueryService plans, SubscriptionRepository subscriptions,
                             CatalogRepository catalog, JdbcClient jdbc,
                             com.yemekkapimda.api.planning.SwapService swaps,
-                            com.yemekkapimda.api.geo.HubRepository hubs) {
+                            com.yemekkapimda.api.geo.HubRepository hubs, com.yemekkapimda.api.planning.ProductionService production) {
         this.weeks = weeks;
         this.plans = plans;
         this.subscriptions = subscriptions;
@@ -42,6 +43,7 @@ public class WeekOrderService {
         this.jdbc = jdbc;
         this.swaps = swaps;
         this.hubs = hubs;
+        this.production = production;
     }
 
     private int dayIndex(WeekService.Week week, LocalDate date) {
@@ -93,7 +95,7 @@ public class WeekOrderService {
             var d = assigned == null ? null : dishes.get(assigned.dishId());
             Dish dish = d == null ? null : new Dish(d.id(), d.name(), List.copyOf(d.allergens()));
             Boolean scheduled = schedule == null ? null : schedule.contains(day);
-            items.add(new Item(week.startsOn().plusDays(day), scheduled, dish, dish == null ? null : assigned.source()));
+            items.add(new Item(week.startsOn().plusDays(day), scheduled, dish, dish == null ? null : assigned.source(), dish == null || plan.hubId() == null ? null : production.status(week, plan.hubId(), day)));
         }
         return new Order(week.id(), week.status().name(), plan.hubId(), plan.hubName(), plan.hubReason(), week.cutoffAt(), items);
     }

@@ -5,7 +5,7 @@ import { NextResponse, type NextRequest } from "next/server";
 const HOME: Record<string, string> = { USER: "/app", KITCHEN: "/kitchen", ADMIN: "/admin" };
 const ALLOWED: { prefix: string; roles: string[] }[] = [
   { prefix: "/app", roles: ["USER"] },
-  { prefix: "/kitchen", roles: ["KITCHEN", "ADMIN"] },
+  { prefix: "/kitchen", roles: ["KITCHEN"] },
   { prefix: "/admin", roles: ["ADMIN"] },
 ];
 
