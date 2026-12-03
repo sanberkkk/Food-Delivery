@@ -302,7 +302,7 @@ paths:
   /me/weeks/{weekId}/alternatives:
     get:
       tags: [me]
-      x-status: planned
+      x-status: implemented
       x-week: 4
       summary: O günün hub menüsünde kullanıcıya uygun yemekler (değişim için)
       parameters:
@@ -323,7 +323,7 @@ paths:
   /me/weeks/{weekId}/order/items/{date}:
     put:
       tags: [me]
-      x-status: planned
+      x-status: implemented
       x-week: 4
       summary: Yemek değişimi (yalnızca OPTIMIZED; çeşit sayısı değişmez)
       parameters:
@@ -371,7 +371,7 @@ paths:
   /kitchen/hubs/{hubId}/production:
     get:
       tags: [kitchen]
-      x-status: planned
+      x-status: implemented
       x-week: 4
       summary: Günlük üretim listesi
       description: KITCHEN yalnızca kendi `hubId`'sini görür; başka hub → 403.
@@ -379,7 +379,7 @@ paths:
         - $ref: "#/components/parameters/HubId"
         - name: date
           in: query
-          required: true
+          required: false
           schema: { type: string, format: date }
       responses:
         "200":
@@ -834,9 +834,14 @@ components:
 
     ProductionDay:
       type: object
-      required: [hubId, date, status, items]
+      required: [hubId, weekStart, date, status, items]
       properties:
         hubId: { type: string }
+        hubName: { type: string }
+        weekStart: { type: string, format: date }
+        allergenFlags:
+          type: array
+          items: { type: string }
         date: { type: string, format: date }
         status: { $ref: "#/components/schemas/WeekStatus" }
         capacityPortions: { type: integer }

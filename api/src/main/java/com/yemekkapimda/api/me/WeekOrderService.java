@@ -28,14 +28,51 @@ public class WeekOrderService {
     private final SubscriptionRepository subscriptions;
     private final CatalogRepository catalog;
     private final JdbcClient jdbc;
+    private final com.yemekkapimda.api.planning.SwapService swaps;
+    private final com.yemekkapimda.api.geo.HubRepository hubs;
 
     public WeekOrderService(WeekService weeks, PlanQueryService plans, SubscriptionRepository subscriptions,
-                            CatalogRepository catalog, JdbcClient jdbc) {
+                            CatalogRepository catalog, JdbcClient jdbc,
+                            com.yemekkapimda.api.planning.SwapService swaps,
+                            com.yemekkapimda.api.geo.HubRepository hubs) {
         this.weeks = weeks;
         this.plans = plans;
         this.subscriptions = subscriptions;
         this.catalog = catalog;
         this.jdbc = jdbc;
+        this.swaps = swaps;
+        this.hubs = hubs;
+    }
+
+    private int dayIndex(WeekService.Week week, LocalDate date) {
+        long day = java.time.temporal.ChronoUnit.DAYS.between(week.startsOn(), date);
+        if (day < 0 || day >= OptimizationJobService.DAYS) {
+            throw com.yemekkapimda.api.common.ApiException.badRequest("INVALID_DATE", "Tarih bu haftanın çalışma günlerinde olmalı");
+        }
+        return (int) day;
+    }
+
+    public List<Dish> alternatives(String weekId, String userId, LocalDate date) {
+        var week = weeks.get(weekId);
+        int day = dayIndex(week, date);
+        if (!week.status().swapsAllowed()) return List.of();
+        var menu = plans.userMenu(weekId, userId);
+        var entry = menu.days().get(day);
+        if (entry.assigned() == null || menu.hubId() == null) return List.of();
+        var hub = hubs.hub(menu.hubId());
+        int fromPortions = entry.options().stream()
+                .filter(o -> o.dishId().equals(entry.assigned().dishId()))
+                .mapToInt(PlanQueryService.DishOption::portions).findFirst().orElse(0);
+        if (fromPortions - 1 < hub.minBatch()) return List.of();
+        return entry.options().stream().filter(o -> o.safe() && !o.dishId().equals(entry.assigned().dishId())
+                        && o.portions() + 1 <= hub.dailyCapacity())
+                .map(o -> new Dish(o.dishId(), o.name(), o.allergens())).toList();
+    }
+
+    public Order swap(String weekId, String userId, LocalDate date, String dishId) {
+        var week = weeks.get(weekId);
+        swaps.swap(weekId, userId, dayIndex(week, date), dishId);
+        return get(weekId, userId);
     }
 
     public Order get(String weekId, String userId) {

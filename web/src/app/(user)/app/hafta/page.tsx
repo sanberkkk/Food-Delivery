@@ -1,11 +1,12 @@
 import Link from "next/link";
+import { SwapForm } from "@/components/v1/SwapForm";
 import { ApiDown, PageHead, Panel, Pill } from "@/components/ui";
 import { auth, load, v1, type Schemas } from "@/lib/v1/client";
 
 const STATUS: Record<Schemas["WeekStatus"], { label: string; description: string }> = {
   DRAFT: { label: "Tercih dönemi", description: "Abonelik günlerinizi ve yemek tercihlerinizi güncelleyebilirsiniz." },
   LOCKED: { label: "Hesaplanıyor", description: "Tercihler kilitlendi. Haftalık menünüz hazırlanıyor." },
-  OPTIMIZED: { label: "Menü hazır", description: "Haftalık yemekleriniz belirlendi. Yemek değiştirme özelliği henüz hazır değil." },
+  OPTIMIZED: { label: "Menü hazır", description: "Haftalık yemekleriniz belirlendi. Uygun alternatifler varsa yemeğinizi değiştirebilirsiniz." },
   CONFIRMED: { label: "Onaylandı", description: "Menünüz kesinleşti ve mutfağa iletildi." },
   IN_PRODUCTION: { label: "Üretimde", description: "Mutfak yemeklerinizi hazırlıyor." },
   DELIVERED: { label: "Teslim edildi", description: "Bu haftanın teslimat süreci tamamlandı." },
@@ -23,6 +24,12 @@ export default async function WeekPage() {
   const status = STATUS[order.status];
   const assigned = order.items.filter((item) => item.dish).length;
   const scheduled = order.items.filter((item) => item.scheduled).length;
+  const options = new Map(await Promise.all(order.items.filter(item => item.dish && order.status === "OPTIMIZED").map(async item => {
+    const result = await load(v1.GET("/me/weeks/{weekId}/alternatives", {
+      ...(await auth()), params: { path: { weekId: order.weekId }, query: { date: item.date } },
+    }));
+    return [item.date, result] as const;
+  })));
   return (
     <>
       <PageHead title="Bu haftanın menüsü">Haftalık yemek programınızı ve siparişlerinizin durumunu takip edin.</PageHead>
@@ -50,6 +57,12 @@ export default async function WeekPage() {
             {item.dish ? <>
               <p className="text-lg font-medium">{item.dish.name}</p>
               <p className="text-sm text-[#5c4639]">{item.dish.allergens.length ? `Kayıtlı alerjenler: ${item.dish.allergens.join(", ")}` : "Katalogda belirtilen alerjen yok."}</p>
+              {item.source === "SWAP" && <Pill tone="ok">Değiştirildi</Pill>}
+              {order.status === "OPTIMIZED" && (() => {
+                const available = options.get(item.date);
+                return available?.ok ? <SwapForm weekId={order.weekId} date={item.date} options={available.data} />
+                  : <p className="text-sm text-[#8c2a21]">Alternatifler yüklenemedi.</p>;
+              })()}
             </> : <p className="text-sm text-[#5c4639]">{item.scheduled === false ? "Bu gün için abonelik seçilmedi." : order.status === "DRAFT" || order.status === "LOCKED" ? "Menü henüz yayınlanmadı." : "Bu gün için yemek ataması bulunmuyor."}</p>}
           </Panel>
         ))}

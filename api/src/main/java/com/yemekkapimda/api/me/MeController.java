@@ -82,6 +82,23 @@ public class MeController {
         return orders.get(weekId, me.userId(user));
     }
 
+    public record SwapBody(@jakarta.validation.constraints.NotBlank String dishId) {}
+
+    @GetMapping("/weeks/{weekId}/alternatives")
+    public List<WeekOrderService.Dish> alternatives(@RequestAttribute(AuthInterceptor.ATTR) AuthUser user,
+            @org.springframework.web.bind.annotation.PathVariable("weekId") String weekId,
+            @org.springframework.web.bind.annotation.RequestParam("date") @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate date) {
+        return orders.alternatives(weekId, me.userId(user), date);
+    }
+
+    @PutMapping("/weeks/{weekId}/order/items/{date}")
+    public WeekOrderService.Order swap(@RequestAttribute(AuthInterceptor.ATTR) AuthUser user,
+            @org.springframework.web.bind.annotation.PathVariable("weekId") String weekId,
+            @org.springframework.web.bind.annotation.PathVariable("date") @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate date,
+            @Valid @RequestBody SwapBody body) {
+        return orders.swap(weekId, me.userId(user), date, body.dishId());
+    }
+
     @GetMapping("/subscription")
     public SubscriptionService.Subscription subscription(@RequestAttribute(AuthInterceptor.ATTR) AuthUser user) {
         return subscriptions.get(me.userId(user));

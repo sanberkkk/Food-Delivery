@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { auth, unwrap, v1, V1Error, type Schemas } from "./client";
 import { clearSession, HOME_BY_ROLE, setSession, type Role } from "./session";
 
@@ -114,4 +115,21 @@ export async function saveSubscription(_prev: FormState, form: FormData): Promis
     if (e instanceof V1Error && e.code === "ADDRESS_REQUIRED") redirect("/app/adres");
     return { error: message(e) };
   }
+}
+
+export async function swapDish(_prev: FormState, form: FormData): Promise<FormState> {
+  const weekId = String(form.get("weekId") ?? "");
+  const date = String(form.get("date") ?? "");
+  const dishId = String(form.get("dishId") ?? "");
+  if (!dishId) return { error: "Bir yemek seçin." };
+  try {
+    await unwrap(v1.PUT("/me/weeks/{weekId}/order/items/{date}", {
+      ...(await auth()), params: { path: { weekId, date } }, body: { dishId },
+    }));
+  } catch (e) {
+    if (e instanceof V1Error && e.status === 401) redirect("/cikis?expired=1");
+    return { error: message(e) };
+  }
+  revalidatePath("/app/hafta");
+  return { ok: "Yemeğiniz değiştirildi." };
 }

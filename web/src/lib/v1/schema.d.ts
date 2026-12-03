@@ -738,8 +738,8 @@ export interface paths {
          */
         get: {
             parameters: {
-                query: {
-                    date: string;
+                query?: {
+                    date?: string;
                 };
                 header?: never;
                 path: {
@@ -1264,6 +1264,9 @@ export interface components {
         };
         ProductionDay: {
             hubId: string;
+            hubName?: string;
+            weekStart: string;
+            allergenFlags?: string[];
             /** Format: date */
             date: string;
             status: components["schemas"]["WeekStatus"];
