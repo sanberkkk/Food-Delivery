@@ -17,7 +17,11 @@ export default async function UserHome() {
   const a = await auth();
   const [me, address] = await Promise.all([optional(v1.GET("/auth/me", a)), optional(v1.GET("/me/address", a))]);
   if (me.error && me.error.code === "API_DOWN") return <ApiDown error={me.error} />;
-  const prefs = address.data ? await optional(v1.GET("/me/preferences", a)) : undefined;
+  const [prefs, subscription, order] = address.data ? await Promise.all([
+    optional(v1.GET("/me/preferences", a)),
+    optional(v1.GET("/me/subscription", a)),
+    optional(v1.GET("/me/weeks/{weekId}/order", { ...a, params: { path: { weekId: "current" } } })),
+  ]) : [undefined, undefined, undefined];
 
   return (
     <>
@@ -42,11 +46,11 @@ export default async function UserHome() {
             "Önce adresinizi girin."
           )}
         </Step>
-        <Step n={3} title="Abonelik günleri" href="/app/abonelik" soon>
-          Hangi hafta içi günler yemek gelsin.
+        <Step n={3} title="Abonelik günleri" href="/app/abonelik" done={subscription?.data?.status === "ACTIVE"} disabled={!address.data}>
+          {subscription?.data ? `${subscription.data.days.length} gün · Günde ${subscription.data.mealsPerDay} öğün` : "Hangi hafta içi günler yemek gelsin."}
         </Step>
-        <Step n={4} title="Bu haftanın menüsü" href="/app/hafta" soon>
-          Cut-off’a kalan süre, atanan yemekler, değişim.
+        <Step n={4} title="Bu haftanın menüsü" href="/app/hafta" done={Boolean(order?.data?.items.some(item => item.dish))} disabled={!address.data}>
+          {order?.data ? `${order.data.items.filter(item => item.dish).length} atanmış öğün · Haftalık program` : "Haftalık yemek programınızı görüntüleyin."}
         </Step>
       </ol>
     </>

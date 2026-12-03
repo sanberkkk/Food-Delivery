@@ -53,6 +53,7 @@ def prepare(req: SolveRequest) -> Prepared:
     allowed: dict[str, dict[str, int]] = {}
     unassignable: list[Unassignable] = []
     seen: set[str] = set()
+    daily_load = Counter()
     for u in req.users:
         if u.ref in seen:
             unassignable.append(Unassignable(ref=u.ref, reason="DUPLICATE_REF"))
@@ -66,9 +67,11 @@ def prepare(req: SolveRequest) -> Prepared:
         if not ok:
             unassignable.append(Unassignable(ref=u.ref, reason="NO_SAFE_DISH"))
             continue
-        if len(out) >= c.dailyCapacity:
+        wanted = [t for t in range(c.days) if u.wants_day(t)]
+        if any(daily_load[t] >= c.dailyCapacity for t in wanted):
             unassignable.append(Unassignable(ref=u.ref, reason="CAPACITY"))
             continue
+        daily_load.update(wanted)
         out.append(u)
         allowed[u.ref] = ok
     return Prepared(dish_ids, dish_allergens, out, allowed, unassignable)
@@ -82,19 +85,22 @@ def ideal_upper_bound(p: Prepared, req: SolveRequest) -> float:
         week: list[int] = []
         for s in ss:
             week += [s] * c.maxRepeat
-        total += sum(week[: c.days])
-    return float(c.beta * total - c.varietyPenalty * c.days) if p.users else 0.0
+        total += sum(week[:sum(u.wants_day(t) for t in range(c.days))])
+    active_days = sum(any(u.wants_day(t) for u in p.users) for t in range(c.days))
+    return float(c.beta * total - c.varietyPenalty * active_days) if p.users else 0.0
 
 
 # ---------------------------------------------------------------- günlük model
 GroupKey = tuple  # (izinli yemekler ve puanları, yasaklılar)
 
 
-def build_groups(p: Prepared, used: dict[str, Counter], max_repeat: int):
+def build_groups(p: Prepared, used: dict[str, Counter], max_repeat: int, day: int):
     groups: Counter = Counter()
     members: dict[GroupKey, list[str]] = defaultdict(list)
     options: dict[GroupKey, dict[str, int]] = {}
     for u in p.users:
+        if not u.wants_day(day):
+            continue
         banned = frozenset(d for d, n in used[u.ref].items() if n >= max_repeat)
         opts = {d: s for d, s in p.allowed[u.ref].items() if d not in banned}
         if not opts:  # tekrar sınırı yüzünden hiç seçenek kalmadı: sınırı bu kişi için gevşet
@@ -248,11 +254,15 @@ def validate(req: SolveRequest, p: Prepared, assignments: list[AssignmentOut], r
         if u.severe and set(u.allergies) & flags:
             v.append(Violation(kind="HUB_CROSS_CONTACT", severity="SAFETY", day=a.day, ref=a.ref,
                                detail="ağır alerji ve hub bu alerjeni işliyor"))
+        if not (0 <= a.day < c.days) or not u.wants_day(a.day):
+            v.append(Violation(kind="UNSCHEDULED", severity="SERVICE", day=a.day, ref=a.ref, detail="abonelik günü değil"))
         per_user_day[(a.ref, a.day)] += 1
         per_day_dish[(a.day, a.dishId)] += 1
         per_user_dish[(a.ref, a.dishId)] += 1
     for u in p.users:
         for t in range(c.days):
+            if not u.wants_day(t):
+                continue
             k = per_user_day[(u.ref, t)]
             if k == 0:
                 v.append(Violation(kind="MISSING", severity="SERVICE", day=t, ref=u.ref, detail="bu gün yemek atanmadı"))
@@ -305,12 +315,12 @@ def solve(req: SolveRequest) -> SolveResponse:
     per_day_limit = req.timeLimitSec / c.days
 
     for t in range(c.days):
-        if not p.users:
+        if not any(u.wants_day(t) for u in p.users):
             days.append(DayResult(day=t, menu=[], solver=DaySolverInfo(
                 status="EMPTY", objective=0, bound=None, gapPct=None, seconds=0, fallback=False,
                 minBatchRelaxed=False, variables=0)))
             continue
-        groups, members, options = build_groups(p, used, c.maxRepeat)
+        groups, members, options = build_groups(p, used, c.maxRepeat, t)
         if t == 0:
             profiles_day0 = len(groups)
         t0 = time.time()

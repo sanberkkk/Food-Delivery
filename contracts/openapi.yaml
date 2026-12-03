@@ -283,11 +283,14 @@ paths:
   /me/weeks/{weekId}/order:
     get:
       tags: [me]
-      x-status: planned
+      x-status: implemented
       x-week: 3
-      summary: Haftalık sipariş — durum ve günlük atanmış yemekler
+      summary: Haftalık sipariş — durum ve günlük atanmış yemekler (current = güncel plan)
       parameters:
-        - $ref: "#/components/parameters/WeekId"
+        - name: weekId
+          in: path
+          required: true
+          schema: { type: string, pattern: "^(current|[0-9]{4}-W[0-9]{2})$" }
       responses:
         "200":
           description: Sipariş
@@ -815,6 +818,8 @@ components:
         status: { $ref: "#/components/schemas/WeekStatus" }
         hubId: { type: [string, "null"] }
         cutoffAt: { type: string, format: date-time }
+        hubName: { type: string }
+        hubReason: { type: string }
         items:
           type: array
           items:
@@ -823,6 +828,7 @@ components:
             properties:
               orderItemId: { type: string }
               date: { type: string, format: date }
+              scheduled: { type: boolean }
               dish: { $ref: "#/components/schemas/DishOption" }
               source: { type: string, enum: [OPTIMIZER, GREEDY, SWAP] }
 

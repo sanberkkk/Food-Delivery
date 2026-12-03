@@ -33,6 +33,10 @@ public class SubscriptionRepository {
                 .orElse(new Schedule(WEEKDAYS, 1));
     }
 
+    public List<Integer> dayIndexes(String userId) {
+        return get(userId).days().stream().map(WEEKDAYS::indexOf).toList();
+    }
+
     public void save(String userId, List<String> days, int mealsPerDay) {
         // Postgres dizisi metin olarak gönderilir ('{MON,TUE}'); değerler doğrulanmış sabitlerdir.
         String literal = "{" + String.join(",", sortWeekdays(days)) + "}";

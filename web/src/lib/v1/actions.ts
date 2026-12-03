@@ -95,3 +95,23 @@ export async function savePreferences(_prev: FormState, form: FormData): Promise
     ok: allergens.length === 0 && !consent ? "Kaydedildi. Alerji bilginiz yok; sağlık verisi tutulmuyor." : "Tercihleriniz kaydedildi.",
   };
 }
+
+export async function saveSubscription(_prev: FormState, form: FormData): Promise<FormState> {
+  const weekdays = ["MON", "TUE", "WED", "THU", "FRI"] as const;
+  const selected = form.getAll("day").map(String);
+  const days = weekdays.filter((day) => selected.includes(day));
+  if (days.length === 0 || days.length !== selected.length) {
+    return { error: "En az bir geçerli hafta içi gün seçin." };
+  }
+  try {
+    await unwrap(v1.PUT("/me/subscription", {
+      ...(await auth()),
+      body: { days, mealsPerDay: 1 },
+    }));
+    return { ok: "Abonelik günleriniz kaydedildi." };
+  } catch (e) {
+    if (e instanceof V1Error && e.status === 401) redirect("/cikis?expired=1");
+    if (e instanceof V1Error && e.code === "ADDRESS_REQUIRED") redirect("/app/adres");
+    return { error: message(e) };
+  }
+}

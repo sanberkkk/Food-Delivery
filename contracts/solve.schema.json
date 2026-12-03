@@ -43,7 +43,8 @@
               "ref": { "type": "string", "description": "Takma ad; kişisel veri yok" },
               "allergies": { "type": "array", "items": { "type": "string" } },
               "severe": { "type": "boolean" },
-              "scores": { "type": "object", "additionalProperties": { "type": "integer" } }
+              "scores": { "type": "object", "additionalProperties": { "type": "integer" } },
+              "days": { "type": ["array", "null"], "minItems": 1, "uniqueItems": true, "items": { "type": "integer", "minimum": 0, "maximum": 6 } }
             }
           }
         },

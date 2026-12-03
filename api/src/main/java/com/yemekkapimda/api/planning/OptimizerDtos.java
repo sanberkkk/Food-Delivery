@@ -14,7 +14,12 @@ public final class OptimizerDtos {
     }
 
     /** ref: takma ad — optimizer kullanıcının adını/konumunu görmez. */
-    public record UserIn(String ref, List<String> allergies, boolean severe, Map<String, Integer> scores) {
+    public record UserIn(String ref, List<String> allergies, boolean severe, Map<String, Integer> scores,
+                         List<Integer> days) {
+        public UserIn(String ref, List<String> allergies, boolean severe, Map<String, Integer> scores) {
+            this(ref, allergies, severe, scores, null);
+        }
+        public boolean wantsDay(int day) { return days == null || days.contains(day); }
     }
 
     public record MenuConstraints(int days, int maxDailyDishes, int maxWeekMenu, int minBatch, int dailyCapacity,

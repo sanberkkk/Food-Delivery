@@ -10,8 +10,8 @@ export default function UserLayout({ children }: { children: React.ReactNode }) 
         { href: "/app", label: "Özet" },
         { href: "/app/adres", label: "Adres" },
         { href: "/app/tercihler", label: "Tercihler" },
-        { href: "/app/abonelik", label: "Abonelik", soon: true },
-        { href: "/app/hafta", label: "Bu hafta", soon: true },
+        { href: "/app/abonelik", label: "Abonelik" },
+        { href: "/app/hafta", label: "Bu hafta" },
       ]}
     >
       {children}

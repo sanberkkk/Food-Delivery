@@ -44,11 +44,13 @@ public class MeController {
     private final MeService me;
     private final PreferenceService preferences;
     private final SubscriptionService subscriptions;
+    private final WeekOrderService orders;
 
-    public MeController(MeService me, PreferenceService preferences, SubscriptionService subscriptions) {
+    public MeController(MeService me, PreferenceService preferences, SubscriptionService subscriptions, WeekOrderService orders) {
         this.me = me;
         this.preferences = preferences;
         this.subscriptions = subscriptions;
+        this.orders = orders;
     }
 
     @GetMapping("/address")
@@ -72,6 +74,12 @@ public class MeController {
                                                         @Valid @RequestBody PreferencesBody body) {
         return preferences.save(me.userId(user), body.allergens(), body.severeAllergy(), body.consent(),
                 body.consentVersion(), body.dishScores(), user.accountId());
+    }
+
+    @GetMapping("/weeks/{weekId}/order")
+    public WeekOrderService.Order order(@RequestAttribute(AuthInterceptor.ATTR) AuthUser user,
+                                        @org.springframework.web.bind.annotation.PathVariable("weekId") String weekId) {
+        return orders.get(weekId, me.userId(user));
     }
 
     @GetMapping("/subscription")

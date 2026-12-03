@@ -566,13 +566,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Haftalık sipariş — durum ve günlük atanmış yemekler */
+        /** Haftalık sipariş — durum ve günlük atanmış yemekler (current = güncel plan) */
         get: {
             parameters: {
                 query?: never;
                 header?: never;
                 path: {
-                    weekId: components["parameters"]["WeekId"];
+                    weekId: string;
                 };
                 cookie?: never;
             };
@@ -1250,10 +1250,13 @@ export interface components {
             hubId?: string | null;
             /** Format: date-time */
             cutoffAt?: string;
+            hubName?: string;
+            hubReason?: string;
             items: {
                 orderItemId?: string;
                 /** Format: date */
                 date: string;
+                scheduled?: boolean;
                 dish?: components["schemas"]["DishOption"];
                 /** @enum {string} */
                 source?: "OPTIMIZER" | "GREEDY" | "SWAP";

@@ -154,3 +154,16 @@ def test_empty_dishes_rejected():
     body = req(3).model_dump()
     body["dishes"] = []
     assert client.post("/v1/menu/solve", json=body).status_code == 422
+
+
+@pytest.mark.parametrize("use_solver", [False, True])
+def test_subscription_days_and_daily_capacity(use_solver):
+    r_in = SolveRequest(hubId="hub-test", dishes=dishes(), users=[
+        UserIn(ref="a", days=[0, 2]), UserIn(ref="b", days=[1, 3]),
+    ], constraints=MenuConstraints(dailyCapacity=1, minBatch=1), useSolver=use_solver,
+        timeLimitSec=5, workers=1)
+    r = solve(r_in)
+    assert r.validation.ok, r.validation.violations
+    assert not r.unassignable
+    assert {(a.ref, a.day) for a in r.assignments} == {("a", 0), ("a", 2), ("b", 1), ("b", 3)}
+    assert r.days[4].menu == []
