@@ -12,6 +12,8 @@ import com.yemekkapimda.api.planning.OptimizerClient;
 import com.yemekkapimda.api.planning.PlanQueryService;
 import com.yemekkapimda.api.planning.SwapService;
 import com.yemekkapimda.api.seed.DataSeeder;
+import com.yemekkapimda.api.user.ConsentTexts;
+import com.yemekkapimda.api.user.PreferenceService;
 import com.yemekkapimda.api.user.UserRepository;
 import com.yemekkapimda.api.week.WeekService;
 import com.yemekkapimda.api.week.WeekStatus;
@@ -56,11 +58,12 @@ public class ApiController {
     private final OptimizerClient optimizer;
     private final DataSeeder seeder;
     private final AppProperties props;
+    private final PreferenceService preferences;
 
     public ApiController(CatalogRepository catalog, UserRepository users, HubRepository hubs,
                          HubAssignmentService hubAssignment, WeekService weeks, OptimizationJobService jobs,
                          SwapService swaps, PlanQueryService queries, GeoService geo, OptimizerClient optimizer,
-                         DataSeeder seeder, AppProperties props) {
+                         DataSeeder seeder, AppProperties props, PreferenceService preferences) {
         this.catalog = catalog;
         this.users = users;
         this.hubs = hubs;
@@ -73,6 +76,7 @@ public class ApiController {
         this.optimizer = optimizer;
         this.seeder = seeder;
         this.props = props;
+        this.preferences = preferences;
     }
 
     // ------------------------------------------------------------ özet ve katalog
@@ -114,23 +118,9 @@ public class ApiController {
 
     @PutMapping("/users/{id}/preferences")
     public Map<String, Object> savePreferences(@PathVariable String id, @Valid @RequestBody PreferencesBody body) {
-        if (!weeks.current().status().preferencesEditable()) {
-            throw ApiException.conflict("PREFERENCES_LOCKED",
-                    "Tercih penceresi kapalı; bu haftanın tercihleri kilitlendi");
-        }
-        if (!body.allergies().isEmpty() && !body.consent()) {
-            throw ApiException.badRequest("CONSENT_REQUIRED",
-                    "Alerji bilgisi sağlık verisidir; kaydetmek için açık rıza gerekli (KVKK m.6)");
-        }
-        Set<String> known = catalog.allergens().stream().map(CatalogRepository.Allergen::id).collect(Collectors.toSet());
-        for (String a : body.allergies()) {
-            if (!known.contains(a)) {
-                throw ApiException.badRequest("UNKNOWN_ALLERGEN", "Bilinmeyen alerjen: " + a);
-            }
-        }
-        users.get(id);
-        users.saveHealth(id, body.allergies(), body.severe());
-        users.saveLikes(id, body.likes());
+        // Eski demo ekranı rıza kutusunu güncel metinle gösterir; kurallar v1 ile aynı servisten geçer.
+        preferences.save(id, body.allergies(), body.severe(), body.consent(),
+                body.consent() ? ConsentTexts.HEALTH_DATA_CURRENT : null, body.likes(), "legacy-demo");
         return user(id);
     }
 

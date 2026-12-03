@@ -1,0 +1,87 @@
+package com.yemekkapimda.api.me;
+
+import com.yemekkapimda.api.auth.Access;
+import com.yemekkapimda.api.auth.AuthInterceptor;
+import com.yemekkapimda.api.auth.AuthUser;
+import com.yemekkapimda.api.auth.Role;
+import com.yemekkapimda.api.user.PreferenceService;
+import com.yemekkapimda.api.user.SubscriptionService;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+import java.util.Map;
+
+/** contracts/openapi.yaml → tag "me". Yalnızca USER rolü. */
+@RestController
+@RequestMapping("/api/v1/me")
+@Access(Role.USER)
+public class MeController {
+
+    /** Türkiye sınırları; harita dışı hatalı pinleri erken reddetmek için. */
+    public record AddressBody(@DecimalMin("35.0") @DecimalMax("43.0") double lat,
+                              @DecimalMin("25.0") @DecimalMax("45.0") double lng,
+                              @Size(max = 80) String neighborhood) {
+    }
+
+    public record PreferencesBody(@NotNull @Size(max = 14) List<String> allergens, boolean severeAllergy,
+                                  boolean consent, @Size(max = 40) String consentVersion,
+                                  @Size(max = 200) Map<String, Integer> dishScores) {
+    }
+
+    public record SubscriptionBody(@NotNull @Size(min = 1, max = 5) List<String> days, int mealsPerDay) {
+    }
+
+    private final MeService me;
+    private final PreferenceService preferences;
+    private final SubscriptionService subscriptions;
+
+    public MeController(MeService me, PreferenceService preferences, SubscriptionService subscriptions) {
+        this.me = me;
+        this.preferences = preferences;
+        this.subscriptions = subscriptions;
+    }
+
+    @GetMapping("/address")
+    public MeService.Address address(@RequestAttribute(AuthInterceptor.ATTR) AuthUser user) {
+        return me.address(user);
+    }
+
+    @PutMapping("/address")
+    public MeService.Address putAddress(@RequestAttribute(AuthInterceptor.ATTR) AuthUser user,
+                                        @Valid @RequestBody AddressBody body) {
+        return me.putAddress(user, body.lat(), body.lng(), body.neighborhood());
+    }
+
+    @GetMapping("/preferences")
+    public PreferenceService.Preferences preferences(@RequestAttribute(AuthInterceptor.ATTR) AuthUser user) {
+        return preferences.get(me.userId(user));
+    }
+
+    @PutMapping("/preferences")
+    public PreferenceService.Preferences putPreferences(@RequestAttribute(AuthInterceptor.ATTR) AuthUser user,
+                                                        @Valid @RequestBody PreferencesBody body) {
+        return preferences.save(me.userId(user), body.allergens(), body.severeAllergy(), body.consent(),
+                body.consentVersion(), body.dishScores(), user.accountId());
+    }
+
+    @GetMapping("/subscription")
+    public SubscriptionService.Subscription subscription(@RequestAttribute(AuthInterceptor.ATTR) AuthUser user) {
+        return subscriptions.get(me.userId(user));
+    }
+
+    @PutMapping("/subscription")
+    public SubscriptionService.Subscription putSubscription(@RequestAttribute(AuthInterceptor.ATTR) AuthUser user,
+                                                            @Valid @RequestBody SubscriptionBody body) {
+        return subscriptions.save(me.userId(user), body.days(), body.mealsPerDay());
+    }
+}

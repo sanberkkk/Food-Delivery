@@ -67,6 +67,12 @@ public class AccountRepository {
         return n == 1;
     }
 
+    /** Hesabı app_user kaydına bağlar (ilk adres girişinde). */
+    public void linkUser(String accountId, String userId) {
+        jdbc.sql("update user_account set app_user_id = :u where id = :id")
+                .param("u", userId).param("id", accountId).update();
+    }
+
     public void touchLogin(String id) {
         jdbc.sql("update user_account set last_login_at = now() where id = :id").param("id", id).update();
     }

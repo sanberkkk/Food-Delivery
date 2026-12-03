@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: YemekKapımda API
-  version: 0.1.0
+  version: 0.2.0
   summary: Frontend ↔ Backend sözleşmesi (sahibi Kişi 1)
   description: |
     Planın Hafta 1 taslağı. Her uç noktada `x-status` var:
@@ -112,12 +112,26 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
 
   /me/address:
+    get:
+      tags: [me]
+      x-status: implemented
+      summary: Kayıtlı adres, H3 hücreleri ve hub
+      responses:
+        "200":
+          description: Adres
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AddressResponse" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "409": { $ref: "#/components/responses/AddressRequired" }
     put:
       tags: [me]
-      x-status: planned
-      x-week: 2
+      x-status: implemented
       summary: Haritada pin → H3 hücresi ve hub
-      description: H3 hücresini backend/veritabanı hesaplar; hizmet alanı dışındaysa `hubId` null.
+      description: |
+        H3 hücrelerini backend hesaplar. İlk çağrı kullanıcı kaydını (app_user) oluşturup hesaba bağlar.
+        Hizmet alanındaysa kullanıcı abone olur, değilse bekleme listesine girer (`source`).
+        Hafta DRAFT değilse değişiklik bir sonraki haftanın hub atamasına yansır (`effectiveFrom`).
       requestBody:
         required: true
         content:
@@ -135,8 +149,8 @@ paths:
   /allergens:
     get:
       tags: [catalog]
-      x-status: planned
-      x-week: 2
+      x-status: implemented
+      security: []
       summary: Alerjen listesi (contracts/enums.md)
       responses:
         "200":
@@ -150,9 +164,9 @@ paths:
   /ingredients:
     get:
       tags: [catalog]
-      x-status: planned
-      x-week: 2
-      summary: Malzeme listesi (puanlama için)
+      x-status: implemented
+      security: []
+      summary: Malzeme listesi ve alerjenleri
       responses:
         "200":
           description: Malzemeler
@@ -162,12 +176,40 @@ paths:
                 type: array
                 items: { $ref: "#/components/schemas/Ingredient" }
 
+  /dishes:
+    get:
+      tags: [catalog]
+      x-status: implemented
+      security: []
+      summary: Aktif yemekler; alerjenler malzemelerden türetilir (dish_allergen view)
+      responses:
+        "200":
+          description: Yemekler
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Dish" }
+
+  /consents/health-data:
+    get:
+      tags: [catalog]
+      x-status: implemented
+      security: []
+      summary: Güncel KVKK sağlık verisi rıza metni ve sürümü
+      description: Tercih kaydında `consentVersion` olarak bu sürüm gönderilir.
+      responses:
+        "200":
+          description: Rıza metni
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConsentText" }
+
   /me/preferences:
     get:
       tags: [me]
-      x-status: planned
-      x-week: 2
-      summary: Alerji ve beğeniler
+      x-status: implemented
+      summary: Alerji, rıza durumu ve beğeniler
       responses:
         "200":
           description: Tercihler
@@ -175,17 +217,22 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Preferences" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
+        "409": { $ref: "#/components/responses/AddressRequired" }
     put:
       tags: [me]
-      x-status: planned
-      x-week: 2
+      x-status: implemented
       summary: Alerji ve beğenileri kaydet (yalnızca hafta DRAFT iken)
-      description: Alerji varsa KVKK açık rızası zorunlu (`CONSENT_REQUIRED`). Hafta kilitliyse 409 `PREFERENCES_LOCKED`.
+      description: |
+        - Alerji varsa `consent: true` ve güncel `consentVersion` zorunlu (400 `CONSENT_REQUIRED`, 409 `CONSENT_OUTDATED`).
+        - Onay ilk verildiğinde tarih ve metin sürümüyle kaydedilir; aynı sürüm tekrar kaydedilmez.
+        - `allergens` boş gönderilirse sağlık verisi silinir; `consent: false` ise rıza geri çekilmiş olarak kaydedilir.
+        - Hafta kilitliyse 409 `PREFERENCES_LOCKED`. Bilinmeyen alerjen/yemek veya 1–5 dışı puan → 400.
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/Preferences" }
+            schema: { $ref: "#/components/schemas/PreferencesUpdate" }
+            example: { allergens: [sut], severeAllergy: true, consent: true, consentVersion: kvkk-saglik-v1, dishScores: { manti: 5 } }
       responses:
         "200":
           description: Kaydedildi
@@ -199,9 +246,8 @@ paths:
   /me/subscription:
     get:
       tags: [me]
-      x-status: planned
-      x-week: 2
-      summary: Sabit abonelik takvimi
+      x-status: implemented
+      summary: Sabit abonelik takvimi (satır yoksa hafta içi her gün)
       responses:
         "200":
           description: Abonelik
@@ -210,14 +256,23 @@ paths:
               schema: { $ref: "#/components/schemas/Subscription" }
     put:
       tags: [me]
-      x-status: planned
-      x-week: 2
-      summary: Abonelik günlerini güncelle
+      x-status: implemented
+      summary: Abonelik günlerini güncelle (yalnızca hafta DRAFT iken)
+      description: Günler MON–FRI. Sipariş oluşturmada kullanımı Hafta 3'te. 409 `SUBSCRIPTION_LOCKED`, 400 `INVALID_DAYS`.
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/Subscription" }
+            schema:
+              type: object
+              required: [days, mealsPerDay]
+              properties:
+                days:
+                  type: array
+                  minItems: 1
+                  maxItems: 5
+                  items: { type: string, enum: [MON, TUE, WED, THU, FRI] }
+                mealsPerDay: { type: integer, const: 1 }
       responses:
         "200":
           description: Güncellendi
@@ -506,6 +561,11 @@ components:
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
+    AddressRequired:
+      description: "`ADDRESS_REQUIRED` — önce PUT /me/address ile adres girilmeli"
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
     NotFound:
       description: "`NOT_FOUND`"
       content:
@@ -598,16 +658,29 @@ components:
       type: object
       required: [lat, lng]
       properties:
-        lat: { type: number, minimum: -90, maximum: 90 }
-        lng: { type: number, minimum: -180, maximum: 180 }
+        lat: { type: number, minimum: 35, maximum: 43, description: Türkiye sınırı }
+        lng: { type: number, minimum: 25, maximum: 45 }
+        neighborhood: { type: string, maxLength: 80 }
 
     AddressResponse:
       type: object
-      required: [h3R9, hubId]
+      required: [userId, lat, lng, h3R7, h3R8, h3R9, reason, source, effectiveFrom]
       properties:
+        userId: { type: string }
+        lat: { type: number }
+        lng: { type: number }
+        neighborhood: { type: string }
+        h3R7: { $ref: "#/components/schemas/H3Cell" }
+        h3R8: { $ref: "#/components/schemas/H3Cell" }
         h3R9: { $ref: "#/components/schemas/H3Cell" }
         hubId: { type: [string, "null"], description: Hizmet alanı dışındaysa null }
-        reason: { type: string, description: "Hub atanamadıysa neden (ör. KAPSAMA_DISI)" }
+        hubName: { type: [string, "null"] }
+        reason:
+          type: string
+          enum: [ATANABILIR, KAPSAMA_DISI, CAPRAZ_BULASMA]
+          description: Kapasite cut-off'ta kontrol edilir; burada yalnızca kapsama ve çapraz bulaşma.
+        source: { type: string, enum: [SUBSCRIBER, WAITLIST] }
+        effectiveFrom: { type: string, enum: [THIS_WEEK, NEXT_WEEK] }
 
     Allergen:
       type: object
@@ -615,6 +688,29 @@ components:
       properties:
         id: { type: string, example: sut }
         name: { type: string, example: Süt }
+
+    Dish:
+      type: object
+      required: [id, name, ingredientIds, allergens]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        region: { type: string }
+        ingredientIds:
+          type: array
+          items: { type: string }
+        allergens:
+          type: array
+          items: { type: string }
+
+    ConsentText:
+      type: object
+      required: [kind, version, text]
+      properties:
+        kind: { type: string, const: HEALTH_DATA }
+        version: { type: string, example: kvkk-saglik-v1 }
+        text: { type: string }
 
     Ingredient:
       type: object
@@ -626,39 +722,52 @@ components:
           type: array
           items: { type: string }
 
-    Preferences:
+    PreferencesUpdate:
       type: object
       required: [allergens]
       properties:
         allergens:
           type: array
+          maxItems: 14
           items: { type: string }
         severeAllergy: { type: boolean, default: false }
-        consent:
-          type: boolean
-          description: KVKK açık rızası; `allergens` boş değilse true olmalı
-        consentVersion: { type: string, description: Onaylanan metnin sürümü }
-        ingredientScores:
-          type: object
-          additionalProperties: { type: integer, minimum: 1, maximum: 5 }
-          description: Plandaki biçim — malzeme kimliği → 1–5
+        consent: { type: boolean, description: KVKK açık rızası; `allergens` boş değilse true olmalı }
+        consentVersion: { type: string, description: GET /consents/health-data → version }
         dishScores:
           type: object
           additionalProperties: { type: integer, minimum: 1, maximum: 5 }
-          description: |
-            AÇIK KARAR: mevcut prototip yemek başına beğeni tutuyor. Hafta 2'de ikisinden biri seçilecek;
-            seçilmeyen alan kaldırılır (3 onay).
-        editable: { type: boolean, readOnly: true, description: Hafta DRAFT mı }
+          description: Yemek kimliği → 1–5. Puanlanmayan yemek nötr (3) sayılır.
+
+    Preferences:
+      type: object
+      required: [allergens, severeAllergy, consent, currentConsentVersion, dishScores, editable]
+      properties:
+        allergens:
+          type: array
+          items: { type: string }
+        severeAllergy: { type: boolean }
+        consent: { type: boolean, description: Güncel metin sürümü için geçerli onay var mı }
+        consentVersion: { type: [string, "null"], description: En son onaylanan/geri çekilen sürüm }
+        consentAt: { type: [string, "null"], format: date-time }
+        currentConsentVersion: { type: string }
+        dishScores:
+          type: object
+          additionalProperties: { type: integer, minimum: 1, maximum: 5 }
+        editable: { type: boolean, description: Hafta DRAFT mı }
 
     Subscription:
       type: object
-      required: [days, mealsPerDay]
+      required: [days, mealsPerDay, status, editable]
       properties:
         days:
           type: array
-          items: { type: string, enum: [MON, TUE, WED, THU, FRI, SAT, SUN] }
-        mealsPerDay: { type: integer, minimum: 1, maximum: 2 }
-        status: { type: string, enum: [ACTIVE, UNPAID, CANCELED, EXPIRED], readOnly: true }
+          items: { type: string, enum: [MON, TUE, WED, THU, FRI] }
+        mealsPerDay: { type: integer, const: 1 }
+        status:
+          type: string
+          enum: [ACTIVE, UNPAID, CANCELED, NONE]
+          description: Ödeme entegrasyonu yok; yalnızca okunur
+        editable: { type: boolean }
 
     WeekStatus:
       type: string

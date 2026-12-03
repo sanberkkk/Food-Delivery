@@ -45,6 +45,12 @@ mevcut web arayüzünün kullandığı eski `/api/...` demo uçları G3'e kadar 
 | `POST /api/v1/auth/register` · `POST /api/v1/auth/login` | herkes → `accessToken` |
 | `GET /api/v1/auth/me` | giriş yapmış herkes |
 | `GET /api/v1/admin/accounts` | ADMIN |
+| `GET /api/v1/{allergens,ingredients,dishes}` · `GET /api/v1/consents/health-data` | herkes (giriş gerekmez) |
+| `GET/PUT /api/v1/me/address` · `/me/preferences` · `/me/subscription` | USER |
+
+Kullanıcı akışı: kayıt → `PUT /me/address` (ilk adres kullanıcı kaydını açar; hizmet alanındaysa abone, değilse bekleme
+listesi) → `PUT /me/preferences` (alerji varsa `consent: true` + `consentVersion` zorunlu; onay tarih ve metin sürümüyle
+`consent` tablosuna yazılır, geri çekilirse alerji verisi silinir) → `PUT /me/subscription` (MON–FRI).
 
 Demo modunda (`YK_DEMO_MODE=true`) şu hesaplar otomatik açılır, şifre `demo12345` (`YK_DEMO_PASSWORD`):
 `admin@yemekkapimda.test` (ADMIN), `mutfak.kadikoy@…`, `mutfak.sisli@…` (KITCHEN), `ayse@…`, `mehmet@…`, `elif@…` (USER).

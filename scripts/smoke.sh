@@ -29,6 +29,29 @@ curl -fsS "$API/api/v1/auth/me" -H "Authorization: Bearer $USER_TOKEN" | j 'd["r
 code=$(curl -s -o /dev/null -w '%{http_code}' "$API/api/v1/admin/accounts" -H "Authorization: Bearer $USER_TOKEN")
 echo "USER, admin ucunda → HTTP $code"; [ "$code" = 403 ]
 
+step "Yeni kullanıcı: kayıt → adres → tercih (KVKK) → abonelik (/api/v1/me)"
+EMAIL="smoke-$(date +%s)@yemekkapimda.test"
+NEW_TOKEN=$(curl -fsS -X POST "$API/api/v1/auth/register" -H 'content-type: application/json' \
+  -d "{\"email\":\"$EMAIL\",\"password\":\"smoke-sifre-1\",\"displayName\":\"Duman Testi\"}" | j 'd["accessToken"]')
+AUTH="Authorization: Bearer $NEW_TOKEN"
+code=$(curl -s -o /dev/null -w '%{http_code}' "$API/api/v1/me/preferences" -H "$AUTH")
+echo "adres girmeden tercih → HTTP $code"; [ "$code" = 409 ]
+curl -fsS -X PUT "$API/api/v1/me/address" -H "$AUTH" -H 'content-type: application/json' \
+  -d '{"lat":40.9903,"lng":29.0290,"neighborhood":"Kadıköy"}' \
+  | j 'd["source"] + " hub=" + str(d.get("hubId")) + " r8=" + d["h3R8"]'
+CV=$(curl -fsS "$API/api/v1/consents/health-data" | j 'd["version"]')
+code=$(curl -s -o /dev/null -w '%{http_code}' -X PUT "$API/api/v1/me/preferences" -H "$AUTH" -H 'content-type: application/json' \
+  -d '{"allergens":["sut"],"severeAllergy":false,"consent":false}')
+echo "alerji, rıza yok → HTTP $code"; [ "$code" = 400 ]
+curl -fsS -X PUT "$API/api/v1/me/preferences" -H "$AUTH" -H 'content-type: application/json' \
+  -d "{\"allergens\":[\"sut\"],\"severeAllergy\":false,\"consent\":true,\"consentVersion\":\"$CV\"}" \
+  | j '"alerjiler=" + str(d["allergens"]) + " rıza=" + str(d["consent"]) + " sürüm=" + str(d.get("consentVersion"))'
+curl -fsS -X PUT "$API/api/v1/me/subscription" -H "$AUTH" -H 'content-type: application/json' \
+  -d '{"days":["MON","WED","FRI"],"mealsPerDay":1}' | j '"günler=" + ",".join(d["days"]) + " durum=" + d["status"]'
+code=$(curl -s -o /dev/null -w '%{http_code}' -X PUT "$API/api/v1/me/subscription" -H "$AUTH" -H 'content-type: application/json' \
+  -d '{"days":["SAT"],"mealsPerDay":1}')
+echo "cumartesi → HTTP $code"; [ "$code" = 400 ]
+
 step "Tercih güncelle (KVKK rızası olmadan → 400 beklenir)"
 code=$(curl -s -o /dev/null -w '%{http_code}' -X PUT "$API/api/users/$USER_ID/preferences" -H 'content-type: application/json' \
   -d '{"allergies":["sut"],"severe":false,"likes":{},"consent":false}')

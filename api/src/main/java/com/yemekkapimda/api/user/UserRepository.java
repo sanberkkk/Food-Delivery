@@ -99,8 +99,37 @@ public class UserRepository {
                 .param("r7", c.r7()).param("r8", c.r8()).param("r9", c.r9()).param("source", source)
                 .param("sub", "SUBSCRIBER".equals(source) ? "ACTIVE" : "NONE")
                 .update();
-        saveHealth(id, allergies, severe);
+        // Alerjisi olmayan kullanıcı için sağlık verisi satırı tutulmaz (KVKK: veri en aza indirme).
+        if (!allergies.isEmpty()) {
+            saveHealth(id, allergies, severe);
+        }
         saveLikes(id, likes);
+    }
+
+    /** Adres değişikliği: koordinat ve H3 hücreleri yeniden hesaplanır. */
+    @Transactional
+    public void updateLocation(String id, double lat, double lng, String neighborhood) {
+        H3Service.Cells c = h3.cells(lat, lng);
+        jdbc.sql("""
+                        update app_user set lat = :lat, lng = :lng, h3_r7 = :r7, h3_r8 = :r8, h3_r9 = :r9,
+                                            neighborhood = coalesce(:nb, neighborhood)
+                        where id = :id""")
+                .param("id", id).param("lat", lat).param("lng", lng)
+                .param("r7", c.r7()).param("r8", c.r8()).param("r9", c.r9()).param("nb", neighborhood)
+                .update();
+    }
+
+    /** Bekleme listesinden aboneliğe geçiş (adres hizmet alanına girdiğinde). */
+    public void promoteToSubscriber(String id) {
+        jdbc.sql("""
+                        update app_user set source = 'SUBSCRIBER', subscription_status = 'ACTIVE'
+                        where id = :id and source = 'WAITLIST'""")
+                .param("id", id).update();
+    }
+
+    /** Rıza geri çekildiğinde veya alerji listesi boşaltıldığında sağlık verisi silinir. */
+    public void deleteHealth(String userId) {
+        jdbc.sql("delete from user_health where user_id = :id").param("id", userId).update();
     }
 
     @Transactional

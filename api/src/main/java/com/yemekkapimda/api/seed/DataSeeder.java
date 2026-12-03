@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yemekkapimda.api.auth.DemoAccounts;
 import com.yemekkapimda.api.config.AppProperties;
+import com.yemekkapimda.api.user.ConsentRepository;
+import com.yemekkapimda.api.user.ConsentTexts;
 import com.yemekkapimda.api.geo.H3Service;
 import com.yemekkapimda.api.user.UserRepository;
 import com.yemekkapimda.api.week.WeekService;
@@ -49,9 +51,11 @@ public class DataSeeder implements ApplicationRunner {
     private final AppProperties props;
     private final TransactionTemplate tx;
     private final DemoAccounts demoAccounts;
+    private final ConsentRepository consents;
 
     public DataSeeder(JdbcClient jdbc, ObjectMapper json, H3Service h3, UserRepository users, WeekService weeks,
-                      AppProperties props, TransactionTemplate tx, DemoAccounts demoAccounts) {
+                      AppProperties props, TransactionTemplate tx, DemoAccounts demoAccounts,
+                      ConsentRepository consents) {
         this.jdbc = jdbc;
         this.json = json;
         this.h3 = h3;
@@ -60,6 +64,7 @@ public class DataSeeder implements ApplicationRunner {
         this.props = props;
         this.tx = tx;
         this.demoAccounts = demoAccounts;
+        this.consents = consents;
     }
 
     @Override
@@ -77,7 +82,7 @@ public class DataSeeder implements ApplicationRunner {
     @Transactional
     public void reset() {
         jdbc.sql("""
-                truncate table user_account, meal_assignment, menu_day, optimization_job, hub_assignment,
+                truncate table user_account, consent, subscription, meal_assignment, menu_day, optimization_job, hub_assignment,
                     week_batch_approval,
                     week_transition, week,
                     user_preference, user_health, app_user, hub_candidate, hub_allergen_flag, service_area, hub,
@@ -154,6 +159,11 @@ public class DataSeeder implements ApplicationRunner {
             users.insert(u.get("id").asText(), u.get("name").asText(), u.get("neighborhood").asText(),
                     u.get("lat").asDouble(), u.get("lng").asDouble(), u.get("source").asText(), allergies,
                     u.get("severeAllergy").asBoolean(), likes);
+            if (!allergies.isEmpty()) {
+                // Sentetik kullanıcılar: alerjisi olanlar için rıza kaydı da tutulur (gerçekte kullanıcı onaylar).
+                consents.record(u.get("id").asText(), ConsentTexts.HEALTH_DATA, ConsentTexts.HEALTH_DATA_CURRENT,
+                        true, "seed");
+            }
             // Kayıt sırası = kapasite önceliği; seed'de sabit ve deterministik olsun.
             jdbc.sql("update app_user set created_at = timestamp '2026-10-01 09:00' + make_interval(mins => :m) where id = :id")
                     .param("m", order++).param("id", u.get("id").asText()).update();

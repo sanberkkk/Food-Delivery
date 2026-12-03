@@ -53,3 +53,21 @@ KITCHEN ve ADMIN hesaplarını yalnızca yönetim açar (demo modunda seed oluş
 | 403 | `FORBIDDEN` | Giriş var ama rol yetmiyor |
 | 409 | `EMAIL_TAKEN` | Bu e-posta ile hesap var |
 
+## Kullanıcı verisi hata kodları (Hafta 2)
+
+| HTTP | `code` | Anlamı |
+| --- | --- | --- |
+| 409 | `ADDRESS_REQUIRED` | Hesap henüz adres girmedi (`PUT /me/address`) |
+| 400 | `CONSENT_REQUIRED` | Alerji gönderildi ama KVKK açık rızası yok |
+| 409 | `CONSENT_OUTDATED` | Rıza metni değişti; `GET /consents/health-data` ile güncel sürüm alınıp yeniden onaylanmalı |
+| 409 | `PREFERENCES_LOCKED` | Hafta DRAFT değil; tercih değiştirilemez |
+| 409 | `SUBSCRIPTION_LOCKED` | Hafta DRAFT değil; abonelik günleri değiştirilemez |
+| 400 | `UNKNOWN_ALLERGEN`, `UNKNOWN_DISH`, `INVALID_SCORE` | Katalogda olmayan kimlik veya 1–5 dışı puan |
+| 400 | `INVALID_DAYS`, `MEALS_PER_DAY_UNSUPPORTED` | Günler MON–FRI, tekrarsız, en az bir; günde yalnızca 1 öğün |
+
+## Rıza metni sürümleri
+
+| `kind` | Güncel sürüm |
+| --- | --- |
+| `HEALTH_DATA` | `kvkk-saglik-v1` |
+
