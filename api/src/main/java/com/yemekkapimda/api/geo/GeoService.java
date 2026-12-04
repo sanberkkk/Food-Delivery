@@ -74,6 +74,20 @@ public class GeoService {
         return new MapData(demand, hubViews, hubs.candidates(), stats);
     }
 
+    public record HeatCell(String cell, long count) {
+    }
+
+    /** Talep ısı haritası. res 7 şehir, res 8 hub. Talep kullanıcı konumundadır; weekId haftayı doğrular. */
+    public List<HeatCell> heatmap(int res) {
+        if (res != H3Service.RES_CITY && res != H3Service.RES_HUB) {
+            throw ApiException.badRequest("RES", "res 7 veya 8 olmalı");
+        }
+        String view = res == H3Service.RES_CITY ? "v_demand_r7" : "v_demand_r8";
+        return jdbc.sql("select cell, users from " + view + " order by users desc")
+                .query((rs, i) -> new HeatCell(rs.getString("cell"), rs.getLong("users")))
+                .list();
+    }
+
     /** Sabit k yeni mutfakla, mevcut hub'ların kapsamadığı talebi en çoklayan adayları seç. */
     public JsonNode mclp(int k, int ring) {
         if (k < 1 || k > 10) {

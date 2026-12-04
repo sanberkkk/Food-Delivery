@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: YemekKapımda API
-  version: 0.2.0
+  version: 0.3.0
   summary: Frontend ↔ Backend sözleşmesi (sahibi Kişi 1)
   description: |
     Planın Hafta 1 taslağı. Her uç noktada `x-status` var:
@@ -488,8 +488,7 @@ paths:
   /admin/heatmap:
     get:
       tags: [admin]
-      x-status: planned
-      x-week: 4
+      x-status: implemented
       summary: Talep ısı haritası
       parameters:
         - name: res
@@ -516,8 +515,7 @@ paths:
   /admin/hubs:
     get:
       tags: [admin]
-      x-status: planned
-      x-week: 4
+      x-status: implemented
       summary: Hub'lar ve hizmet alanı hücreleri
       responses:
         "200":
@@ -541,8 +539,7 @@ paths:
   /admin/optimization-runs:
     get:
       tags: [admin]
-      x-status: planned
-      x-week: 4
+      x-status: implemented
       summary: Optimizasyon çalışmaları (süre, durum, doğrulama)
       parameters:
         - name: weekId
@@ -560,8 +557,7 @@ paths:
   /admin/demo/advance:
     post:
       tags: [admin]
-      x-status: planned
-      x-week: 4
+      x-status: implemented
       summary: Demo saatini ilerlet — haftayı bir sonraki duruma geçir
       responses:
         "200":
@@ -574,8 +570,7 @@ paths:
   /admin/demo/reset:
     post:
       tags: [admin]
-      x-status: planned
-      x-week: 5
+      x-status: implemented
       summary: Demo verisini sıfırla
       responses:
         "204": { description: Sıfırlandı }

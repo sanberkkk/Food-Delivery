@@ -1,8 +1,10 @@
+import Link from "next/link";
 import { ApiDown, PageHead, Panel, Pill, Stat } from "@/components/ui";
 import { StaffCommand } from "@/components/v1/StaffCommand";
 import { HexMap, type MapLayers } from "@/components/HexMap";
 import { collection, hexFeature, outline } from "@/lib/h3";
-import { loadDashboard } from "@/lib/v1/admin";
+import { loadDashboard, loadHeatmap } from "@/lib/v1/admin";
+import { resetDemoAction } from "@/lib/v1/actions";
 import { auth, load, v1 } from "@/lib/v1/client";
 import { REASON_LABEL, STATUS_LABEL } from "@/lib/labels";
 import type { Job } from "@/lib/types";
@@ -14,14 +16,24 @@ const JOB_TONE: Record<Job["status"], "neutral" | "ok" | "warn" | "bad"> = {
   FAILED: "bad",
 };
 
-export default async function AdminPage() {
-  const [res, accounts] = await Promise.all([loadDashboard(), (async () => load(v1.GET("/admin/accounts", await auth())))()]);
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ res?: string }> }) {
+  const { res: resParam } = await searchParams;
+  const heatRes = resParam === "7" ? 7 : 8;
+  const [res, accounts, heat] = await Promise.all([
+    loadDashboard(),
+    (async () => load(v1.GET("/admin/accounts", await auth())))(),
+    heatRes === 7 ? loadHeatmap(7) : Promise.resolve({ ok: true as const, data: [] }),
+  ]);
   if (!res.ok) return <ApiDown error={res.error} />;
   if (!accounts.ok) return <ApiDown error={accounts.error} />;
+  if (!heat.ok) return <ApiDown error={heat.error} />;
   const { planning: { week, jobs, transitions, assignmentReasons, shortBatches, batchApproved }, system, map, kitchens, productionDays } = res.data;
   const colors = ["#6b7f3b", "#2b4c7e", "#7a3b8f"];
+  const demand = heatRes === 7
+    ? collection(heat.data.map(d => hexFeature(d.cell, { demand: d.count, waitlist: 0, kind: "covered" })))
+    : collection(map.demand.map(d => hexFeature(d.cell, { demand: d.users, waitlist: d.waitlist, kind: d.covered ? "covered" : "gap" })));
   const layers: MapLayers = {
-    demand: collection(map.demand.map(d => hexFeature(d.cell, { demand: d.users, waitlist: d.waitlist, kind: d.covered ? "covered" : "gap" }))),
+    demand,
     hubs: map.hubs.map((h, i) => ({ id: h.id, name: h.name, lat: h.lat, lng: h.lng, color: colors[i % colors.length], popup: `${h.name} · ${h.dailyCapacity} porsiyon/gün`, ring: collection([outline(h.ringCells, { hub: h.id })]) })),
     candidates: map.candidates.map(c => ({ id: c.id, name: c.name, lat: c.lat, lng: c.lng, cell: c.h3r8 })),
   };
@@ -52,6 +64,7 @@ export default async function AdminPage() {
           {week.status === "LOCKED" && jobs.some(j => j.status === "FAILED") && command("RETRY", "Başarısız işleri yeniden dene")}
           {week.status === "LOCKED" && <p className="text-sm">Optimizasyon tamamlanınca sayfayı yenileyin.</p>}
           {week.status === "OPTIMIZED" && (shortBatches.length === 0 || batchApproved) && command("CONFIRM", "Değişim penceresini kapat · mutfağa gönder")}
+          <form action={resetDemoAction}><button className="rounded-full bg-[#2b1c12] px-4 py-2 text-sm text-white">Demo verisini sıfırla</button></form>
         </div>}
         {["CONFIRMED", "IN_PRODUCTION", "DELIVERED"].includes(week.status) && <p className="text-sm">Üretim ve teslimat durumları mutfakların günlük panellerinden güncellenir.</p>}
       </Panel>
@@ -196,7 +209,18 @@ export default async function AdminPage() {
         <h2 className="font-[family-name:var(--font-display)] text-xl">Mutfak üretim takibi</h2>
         {kitchens.map(h => <div key={h.hubId} className="space-y-2"><strong>{h.name}</strong><div className="grid gap-2 sm:grid-cols-5">{productionDays.filter(d => d.hubId === h.hubId).map(d => <div key={d.date} className="rounded-xl bg-[#f6efe4] p-3 text-sm"><p>{d.date}</p><strong>{d.portions} porsiyon</strong><p>{d.portions ? STATUS_LABEL[d.status as keyof typeof STATUS_LABEL] ?? d.status : "Üretim yok"}</p></div>)}</div></div>)}
       </Panel>
-      <Panel className="space-y-3"><h2 className="font-[family-name:var(--font-display)] text-xl">H3 talep haritası (res 8)</h2><p className="text-sm">Kırmızı: kapsanan talep · sarı: kapsama dışı · çizgiler: hizmet alanları</p><HexMap layers={layers} readOnly /><div className="grid gap-3 sm:grid-cols-3"><Stat label="Talep hücresi" value={map.stats.cells}/><Stat label="Kapsama dışı kullanıcı" value={map.stats.usersInGap}/><Stat label="Bekleme listesi" value={map.stats.waitlist}/></div></Panel>
+      <Panel className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-[family-name:var(--font-display)] text-xl">H3 talep haritası (res {heatRes})</h2>
+          <div className="flex gap-2 text-sm">
+            <Link href="/admin?res=8" className={heatRes === 8 ? "font-semibold underline" : "underline"}>res 8</Link>
+            <Link href="/admin?res=7" className={heatRes === 7 ? "font-semibold underline" : "underline"}>res 7</Link>
+          </div>
+        </div>
+        <p className="text-sm">{heatRes === 8 ? "Kırmızı: kapsanan talep · sarı: kapsama dışı · çizgiler: hizmet alanları" : "Şehir çözünürlüğü: hücredeki kullanıcı sayısı."}</p>
+        <HexMap layers={layers} readOnly />
+        <div className="grid gap-3 sm:grid-cols-3"><Stat label="Talep hücresi" value={heatRes === 7 ? heat.data.length : map.stats.cells}/><Stat label="Kapsama dışı kullanıcı" value={map.stats.usersInGap}/><Stat label="Bekleme listesi" value={map.stats.waitlist}/></div>
+      </Panel>
       <Panel className="space-y-3"><h2 className="font-[family-name:var(--font-display)] text-xl">Hesaplar ({accounts.data.length})</h2><div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr><th>E-posta</th><th>Rol</th><th>Son giriş</th></tr></thead><tbody>{accounts.data.map(a => <tr key={a.id} className="border-t border-[#e6d5c3]"><td className="py-2 pr-3">{a.email}</td><td className="pr-3">{a.role}</td><td>{a.lastLoginAt ? new Date(a.lastLoginAt).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" }) : "—"}</td></tr>)}</tbody></table></div></Panel>
     </div>
   );
