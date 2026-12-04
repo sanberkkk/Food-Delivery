@@ -76,9 +76,9 @@ curl -s localhost:8080/api/v1/admin/accounts -H "Authorization: Bearer $TOKEN"
 |---|---|---|
 | `/giris`, `/kayit` | herkes | hazır |
 | `/app` (özet), `/app/adres`, `/app/tercihler` | USER | hazır — gerçek `/api/v1` |
-| `/app/abonelik`, `/app/hafta` | USER | taslak (Hafta 3) |
-| `/kitchen` | KITCHEN, ADMIN | taslak (Hafta 4) |
-| `/admin` | ADMIN | taslak (Hafta 4) |
+| `/app/abonelik`, `/app/hafta` | USER | hazır — abonelik, menü, değişim, teslim puanı |
+| `/kitchen` | KITCHEN, ADMIN | hazır — günlük üretim, başlat / teslim |
+| `/admin` | ADMIN | hazır — işler, H3 res 7/8, demo ilerletme ve sıfırlama |
  
 `/` girişsiz, bilgi amaçlı tanıtım sayfasıdır (nasıl çalışır, alerji güvenliği, yemekler, bölgeler; giriş yapmışsa "Hesabıma git"). Eski demo ekranları — sunumda tüm
 sistemi giriş yapmadan oynatmak için — `/demo` (özet), `/harita`, `/tercihler`, `/menu`, `/mutfak`, `/operasyon` adreslerinde.

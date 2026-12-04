@@ -146,6 +146,18 @@ export async function adminCommand(_prev: FormState, form: FormData): Promise<Fo
   return { ok: "İşlem tamamlandı." };
 }
 
+export async function resetDemoAction(): Promise<void> {
+  const { resetDemo } = await import("./admin");
+  try {
+    await resetDemo();
+  } catch (e) {
+    if (e instanceof V1Error && e.status === 401) redirect("/cikis?expired=1");
+    redirect("/admin?reset=error");
+  }
+  revalidatePath("/admin");
+  redirect("/admin");
+}
+
 export async function kitchenCommand(_prev: FormState, form: FormData): Promise<FormState> {
   const hubId = String(form.get("hubId") ?? "");
   const date = String(form.get("date") ?? "");
