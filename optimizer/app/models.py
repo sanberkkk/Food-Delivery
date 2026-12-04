@@ -1,7 +1,7 @@
 """Optimizer API sözleşmesi (Spring Boot ile ortak JSON şeması)."""
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from .params import model_params
 
@@ -20,6 +20,10 @@ class UserIn(BaseModel):
     severe: bool = False
     # Yemek id -> tam sayı puan (ör. 10..50). Eksik yemek = nötr puan.
     scores: dict[str, int] = Field(default_factory=dict)
+    days: list[int] | None = None
+
+    def wants_day(self, day: int) -> bool:
+        return self.days is None or day in self.days
 
 
 class MenuConstraints(BaseModel):
@@ -47,6 +51,14 @@ class SolveRequest(BaseModel):
     timeLimitSec: float = Field(float(_P["timeLimitSec"]), gt=0, le=600)
     workers: int = Field(int(_P["workers"]), ge=1, le=32)
     useSolver: bool = True  # false: sadece açgözlü (karşılaştırma/test)
+
+    @model_validator(mode="after")
+    def valid_days(self):
+        for u in self.users:
+            if u.days is not None and (not u.days or len(set(u.days)) != len(u.days)
+                                       or any(d < 0 or d >= self.constraints.days for d in u.days)):
+                raise ValueError("Geçersiz abonelik günleri")
+        return self
 
 
 class MenuItem(BaseModel):

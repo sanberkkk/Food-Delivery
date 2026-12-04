@@ -136,11 +136,14 @@ public class OptimizationJobService {
         long t0 = System.currentTimeMillis();
         try {
             Hub hub = hubs.hub(job.hubId());
-            List<String> userIds = jdbc.sql("""
-                            select user_id from hub_assignment where week_id = :w and hub_id = :h order by user_id""")
+            Map<String, List<Integer>> schedules = new HashMap<>();
+            jdbc.sql("select user_id, scheduled_days from hub_assignment where week_id = :w and hub_id = :h")
                     .param("w", job.weekId()).param("h", job.hubId())
-                    .query(String.class).list();
-            Set<String> wanted = new HashSet<>(userIds);
+                    .query(rs -> {
+                        Integer[] days = (Integer[]) rs.getArray("scheduled_days").getArray();
+                        schedules.put(rs.getString("user_id"), List.of(days));
+                    });
+            Set<String> wanted = schedules.keySet();
             List<User> hubUsers = users.all().stream().filter(u -> wanted.contains(u.id())).toList();
             List<Dish> dishes = catalog.dishes();
 
@@ -155,7 +158,7 @@ public class OptimizationJobService {
                 for (Dish d : dishes) {
                     scores.put(d.id(), Scoring.score(u.likes(), d));
                 }
-                in.add(new UserIn(ref, u.allergies(), u.severe(), scores));
+                in.add(new UserIn(ref, u.allergies(), u.severe(), scores, schedules.get(u.id())));
             }
             SolveRequest req = new SolveRequest(hub.id(), job.weekId(),
                     dishes.stream().map(d -> new DishIn(d.id(), new ArrayList<>(d.allergens()))).toList(),
@@ -181,7 +184,7 @@ public class OptimizationJobService {
             }
             Set<String> expected = new HashSet<>(refToUser.values());
             res.unassignable().forEach(x -> expected.remove(refToUser.get(x.ref())));
-            List<String> errors = SafetyValidator.check(meals, facts, dishAllergens, hub.allergenFlags(), expected, DAYS);
+            List<String> errors = SafetyValidator.check(meals, facts, dishAllergens, hub.allergenFlags(), expected, DAYS, schedules);
             if (!errors.isEmpty() || "FAILED".equals(res.status())) {
                 throw new IllegalStateException("Doğrulama başarısız, menü yayınlanmadı: "
                         + String.join("; ", errors.subList(0, Math.min(5, errors.size()))));

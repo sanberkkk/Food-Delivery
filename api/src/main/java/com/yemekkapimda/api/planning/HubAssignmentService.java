@@ -30,12 +30,15 @@ public class HubAssignmentService {
     private final HubRepository hubs;
     private final UserRepository users;
     private final JdbcClient jdbc;
+    private final com.yemekkapimda.api.user.SubscriptionRepository subscriptions;
 
-    public HubAssignmentService(H3Service h3, HubRepository hubs, UserRepository users, JdbcClient jdbc) {
+    public HubAssignmentService(H3Service h3, HubRepository hubs, UserRepository users, JdbcClient jdbc,
+                                com.yemekkapimda.api.user.SubscriptionRepository subscriptions) {
         this.h3 = h3;
         this.hubs = hubs;
         this.users = users;
         this.jdbc = jdbc;
+        this.subscriptions = subscriptions;
     }
 
     /** Kapasiteyi hesaba katmadan, tek kullanıcı için en yakın güvenli hub (önizleme). */
@@ -75,11 +78,12 @@ public class HubAssignmentService {
     @Transactional
     public Map<String, List<User>> assignForWeek(String weekId) {
         List<Hub> hubList = hubs.activeHubs();
-        Map<String, Integer> load = new HashMap<>();
+        Map<String, int[]> load = new HashMap<>();
         Map<String, List<User>> byHub = new HashMap<>();
         hubList.forEach(h -> byHub.put(h.id(), new ArrayList<>()));
         jdbc.sql("delete from hub_assignment where week_id = :w").param("w", weekId).update();
         for (User u : users.all()) {
+            List<Integer> days = subscriptions.dayIndexes(u.id());
             String hubId = null;
             String reason;
             if (!"SUBSCRIBER".equals(u.source())) {
@@ -91,9 +95,9 @@ public class HubAssignmentService {
                 reason = opts.isEmpty() ? reasonWithoutHub(u, hubList) : "KAPASITE_DOLU";
                 for (Match m : opts) {
                     Hub h = hubList.stream().filter(x -> x.id().equals(m.hubId())).findFirst().orElseThrow();
-                    int used = load.getOrDefault(h.id(), 0);
-                    if (used < h.dailyCapacity()) {
-                        load.put(h.id(), used + 1);
+                    int[] used = load.computeIfAbsent(h.id(), k -> new int[OptimizationJobService.DAYS]);
+                    if (days.stream().allMatch(day -> used[day] < h.dailyCapacity())) {
+                        days.forEach(day -> used[day]++);
                         hubId = h.id();
                         reason = "ATANDI";
                         byHub.get(h.id()).add(u);
@@ -101,8 +105,9 @@ public class HubAssignmentService {
                     }
                 }
             }
-            jdbc.sql("insert into hub_assignment (week_id, user_id, hub_id, reason) values (:w, :u, :h, :r)")
+            jdbc.sql("insert into hub_assignment (week_id, user_id, hub_id, reason, scheduled_days) values (:w, :u, :h, :r, cast(:days as integer[]))")
                     .param("w", weekId).param("u", u.id()).param("h", hubId).param("r", reason)
+                    .param("days", "{" + days.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(",")) + "}")
                     .update();
         }
         return byHub;

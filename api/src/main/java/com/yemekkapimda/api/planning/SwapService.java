@@ -38,6 +38,8 @@ public class SwapService {
 
     @Transactional
     public void swap(String weekId, String userId, int day, String dishId) {
+        jdbc.sql("select id from week where id = :w for update").param("w", weekId)
+                .query(String.class).optional().orElseThrow(() -> ApiException.notFound("hafta"));
         WeekService.Week week = weeks.get(weekId);
         if (!week.status().swapsAllowed()) {
             throw ApiException.conflict("SWAP_WINDOW_CLOSED",

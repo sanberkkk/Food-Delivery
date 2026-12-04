@@ -33,8 +33,11 @@ public class SubscriptionService {
         return new Subscription(s.days(), s.mealsPerDay(), status(userId), weeks.current().status().preferencesEditable());
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public Subscription save(String userId, List<String> days, int mealsPerDay) {
-        if (!weeks.current().status().preferencesEditable()) {
+        String weekId = weeks.current().id();
+        jdbc.sql("select id from week where id = :id for update").param("id", weekId).query(String.class).single();
+        if (!weeks.get(weekId).status().preferencesEditable()) {
             throw ApiException.conflict("SUBSCRIPTION_LOCKED",
                     "Bu haftanın siparişleri kilitlendi; değişiklik bir sonraki haftanın tercih penceresinde yapılabilir");
         }

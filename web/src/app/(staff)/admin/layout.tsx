@@ -7,8 +7,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     <RoleShell
       title="Operasyon"
       links={[
-        { href: "/admin", label: "Panel", soon: true },
-        { href: "/kitchen", label: "Mutfak", soon: true },
+        { href: "/admin", label: "Panel" },
       ]}
     >
       {children}

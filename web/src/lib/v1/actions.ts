@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { auth, unwrap, v1, V1Error, type Schemas } from "./client";
 import { clearSession, HOME_BY_ROLE, setSession, type Role } from "./session";
 
@@ -94,4 +95,87 @@ export async function savePreferences(_prev: FormState, form: FormData): Promise
   return {
     ok: allergens.length === 0 && !consent ? "Kaydedildi. Alerji bilginiz yok; sağlık verisi tutulmuyor." : "Tercihleriniz kaydedildi.",
   };
+}
+
+export async function saveSubscription(_prev: FormState, form: FormData): Promise<FormState> {
+  const weekdays = ["MON", "TUE", "WED", "THU", "FRI"] as const;
+  const selected = form.getAll("day").map(String);
+  const days = weekdays.filter((day) => selected.includes(day));
+  if (days.length === 0 || days.length !== selected.length) {
+    return { error: "En az bir geçerli hafta içi gün seçin." };
+  }
+  try {
+    await unwrap(v1.PUT("/me/subscription", {
+      ...(await auth()),
+      body: { days, mealsPerDay: 1 },
+    }));
+    return { ok: "Abonelik günleriniz kaydedildi." };
+  } catch (e) {
+    if (e instanceof V1Error && e.status === 401) redirect("/cikis?expired=1");
+    if (e instanceof V1Error && e.code === "ADDRESS_REQUIRED") redirect("/app/adres");
+    return { error: message(e) };
+  }
+}
+
+export async function swapDish(_prev: FormState, form: FormData): Promise<FormState> {
+  const weekId = String(form.get("weekId") ?? "");
+  const date = String(form.get("date") ?? "");
+  const dishId = String(form.get("dishId") ?? "");
+  if (!dishId) return { error: "Bir yemek seçin." };
+  try {
+    await unwrap(v1.PUT("/me/weeks/{weekId}/order/items/{date}", {
+      ...(await auth()), params: { path: { weekId, date } }, body: { dishId },
+    }));
+  } catch (e) {
+    if (e instanceof V1Error && e.status === 401) redirect("/cikis?expired=1");
+    return { error: message(e) };
+  }
+  revalidatePath("/app/hafta");
+  return { ok: "Yemeğiniz değiştirildi." };
+}
+
+export async function adminCommand(_prev: FormState, form: FormData): Promise<FormState> {
+  const { sendAdminCommand } = await import("./admin");
+  try {
+    await sendAdminCommand(String(form.get("weekId") ?? ""), String(form.get("operation") ?? ""));
+  } catch (e) {
+    if (e instanceof V1Error && e.status === 401) redirect("/cikis?expired=1");
+    return { error: message(e) };
+  }
+  revalidatePath("/admin");
+  return { ok: "İşlem tamamlandı." };
+}
+
+export async function kitchenCommand(_prev: FormState, form: FormData): Promise<FormState> {
+  const hubId = String(form.get("hubId") ?? "");
+  const date = String(form.get("date") ?? "");
+  const operation = String(form.get("operation") ?? "");
+  if (operation !== "start" && operation !== "deliver") return { error: "Geçersiz işlem." };
+  try {
+    const opts = { ...(await auth()), params: { path: { hubId, date } } };
+    if (operation === "start") await unwrap(v1.POST("/kitchen/hubs/{hubId}/production/{date}/start", opts));
+    else await unwrap(v1.POST("/kitchen/hubs/{hubId}/production/{date}/deliver", opts));
+  } catch (e) {
+    if (e instanceof V1Error && e.status === 401) redirect("/cikis?expired=1");
+    return { error: message(e) };
+  }
+  revalidatePath("/kitchen");
+  revalidatePath("/admin");
+  return { ok: "Üretim durumu güncellendi." };
+}
+
+export async function saveFeedback(_prev: FormState, form: FormData): Promise<FormState> {
+  const orderItemId = String(form.get("orderItemId") ?? "");
+  const score = Number(form.get("score"));
+  if (!orderItemId || !Number.isInteger(score) || score < 1 || score > 5) {
+    return { error: "1 ile 5 arasında bir puan seçin." };
+  }
+  try {
+    await unwrap(v1.POST("/me/feedback", { ...(await auth()), body: { orderItemId, score } }));
+  } catch (e) {
+    if (e instanceof V1Error && e.status === 401) redirect("/cikis?expired=1");
+    return { error: message(e) };
+  }
+  revalidatePath("/app/hafta");
+  return { ok: "Puanınız kaydedildi." };
 }

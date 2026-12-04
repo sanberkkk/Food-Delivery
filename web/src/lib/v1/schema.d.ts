@@ -566,13 +566,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Haftalık sipariş — durum ve günlük atanmış yemekler */
+        /** Haftalık sipariş — durum ve günlük atanmış yemekler (current = güncel plan) */
         get: {
             parameters: {
                 query?: never;
                 header?: never;
                 path: {
-                    weekId: components["parameters"]["WeekId"];
+                    weekId: string;
                 };
                 cookie?: never;
             };
@@ -717,6 +717,8 @@ export interface paths {
                     };
                     content?: never;
                 };
+                400: components["responses"]["BadRequest"];
+                409: components["responses"]["Conflict"];
             };
         };
         delete?: never;
@@ -738,8 +740,8 @@ export interface paths {
          */
         get: {
             parameters: {
-                query: {
-                    date: string;
+                query?: {
+                    date?: string;
                 };
                 header?: never;
                 path: {
@@ -848,6 +850,35 @@ export interface paths {
         head?: never;
         patch?: never;
         trace?: never;
+    };
+    "/admin/dashboard": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never };
+        get: {
+            parameters: { query?: never; header?: never; path?: never; cookie?: never };
+            requestBody?: never;
+            responses: {
+                200: { headers: { [name: string]: unknown }; content: { "application/json": {
+                    planning: Record<string, unknown>; system: Record<string, unknown>; map: Record<string, unknown>;
+                    kitchens: Record<string, unknown>[];
+                    productionDays: { hubId: string; date: string; status: components["schemas"]["WeekStatus"]; portions: number }[];
+                } } };
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never; post?: never; delete?: never; options?: never; head?: never; patch?: never; trace?: never;
+    };
+    "/admin/dashboard/command": {
+        parameters: { query?: never; header?: never; path?: never; cookie?: never };
+        post: {
+            parameters: { query?: never; header?: never; path?: never; cookie?: never };
+            requestBody: { content: { "application/json": { weekId: string; operation: "LOCK" | "RETRY" | "APPROVE" | "CONFIRM" } } };
+            responses: {
+                200: { headers: { [name: string]: unknown }; content: { "application/json": { ok: boolean } } };
+                403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
+            };
+        };
+        get?: never; put?: never; delete?: never; options?: never; head?: never; patch?: never; trace?: never;
     };
     "/admin/heatmap": {
         parameters: {
@@ -1250,10 +1281,15 @@ export interface components {
             hubId?: string | null;
             /** Format: date-time */
             cutoffAt?: string;
+            hubName?: string;
+            hubReason?: string;
             items: {
                 orderItemId?: string;
+                feedbackScore?: number;
                 /** Format: date */
                 date: string;
+                scheduled?: boolean;
+                productionStatus?: components["schemas"]["WeekStatus"] | null;
                 dish?: components["schemas"]["DishOption"];
                 /** @enum {string} */
                 source?: "OPTIMIZER" | "GREEDY" | "SWAP";
@@ -1261,6 +1297,9 @@ export interface components {
         };
         ProductionDay: {
             hubId: string;
+            hubName?: string;
+            weekStart: string;
+            allergenFlags?: string[];
             /** Format: date */
             date: string;
             status: components["schemas"]["WeekStatus"];

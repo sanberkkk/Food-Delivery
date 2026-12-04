@@ -283,11 +283,14 @@ paths:
   /me/weeks/{weekId}/order:
     get:
       tags: [me]
-      x-status: planned
+      x-status: implemented
       x-week: 3
-      summary: Haftalık sipariş — durum ve günlük atanmış yemekler
+      summary: Haftalık sipariş — durum ve günlük atanmış yemekler (current = güncel plan)
       parameters:
-        - $ref: "#/components/parameters/WeekId"
+        - name: weekId
+          in: path
+          required: true
+          schema: { type: string, pattern: "^(current|[0-9]{4}-W[0-9]{2})$" }
       responses:
         "200":
           description: Sipariş
@@ -299,7 +302,7 @@ paths:
   /me/weeks/{weekId}/alternatives:
     get:
       tags: [me]
-      x-status: planned
+      x-status: implemented
       x-week: 4
       summary: O günün hub menüsünde kullanıcıya uygun yemekler (değişim için)
       parameters:
@@ -320,7 +323,7 @@ paths:
   /me/weeks/{weekId}/order/items/{date}:
     put:
       tags: [me]
-      x-status: planned
+      x-status: implemented
       x-week: 4
       summary: Yemek değişimi (yalnızca OPTIMIZED; çeşit sayısı değişmez)
       parameters:
@@ -349,9 +352,10 @@ paths:
   /me/feedback:
     post:
       tags: [me]
-      x-status: planned
+      x-status: implemented
       x-week: 5
       summary: Teslim sonrası puan
+      description: Yalnızca oturum sahibinin teslim edilmiş öğünü. Aynı öğünün puanı güncellenebilir.
       requestBody:
         required: true
         content:
@@ -364,11 +368,13 @@ paths:
                 score: { type: integer, minimum: 1, maximum: 5 }
       responses:
         "204": { description: Kaydedildi }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { $ref: "#/components/responses/Conflict" }
 
   /kitchen/hubs/{hubId}/production:
     get:
       tags: [kitchen]
-      x-status: planned
+      x-status: implemented
       x-week: 4
       summary: Günlük üretim listesi
       description: KITCHEN yalnızca kendi `hubId`'sini görür; başka hub → 403.
@@ -376,7 +382,7 @@ paths:
         - $ref: "#/components/parameters/HubId"
         - name: date
           in: query
-          required: true
+          required: false
           schema: { type: string, format: date }
       responses:
         "200":
@@ -389,9 +395,9 @@ paths:
   /kitchen/hubs/{hubId}/production/{date}/start:
     post:
       tags: [kitchen]
-      x-status: planned
+      x-status: implemented
       x-week: 4
-      summary: CONFIRMED → IN_PRODUCTION
+      summary: Seçilen mutfak ve gün için CONFIRMED → IN_PRODUCTION
       parameters:
         - $ref: "#/components/parameters/HubId"
         - $ref: "#/components/parameters/DatePath"
@@ -406,9 +412,9 @@ paths:
   /kitchen/hubs/{hubId}/production/{date}/deliver:
     post:
       tags: [kitchen]
-      x-status: planned
+      x-status: implemented
       x-week: 4
-      summary: IN_PRODUCTION → DELIVERED (teslimat simüle)
+      summary: Seçilen mutfak ve gün için IN_PRODUCTION → DELIVERED (teslimat simüle)
       parameters:
         - $ref: "#/components/parameters/HubId"
         - $ref: "#/components/parameters/DatePath"
@@ -418,6 +424,65 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ProductionDay" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /admin/dashboard:
+    get:
+      tags: [admin]
+      x-status: implemented
+      summary: Operasyon, H3 ve mutfak üretim özeti (ADMIN)
+      responses:
+        "200":
+          description: Dashboard verileri
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [planning, system, map, kitchens, productionDays]
+                properties:
+                  planning: { type: object, additionalProperties: true }
+                  system: { type: object, additionalProperties: true }
+                  map: { type: object, additionalProperties: true }
+                  kitchens:
+                    type: array
+                    items: { type: object, additionalProperties: true }
+                  productionDays:
+                    type: array
+                    items:
+                      type: object
+                      required: [hubId, date, status, portions]
+                      properties:
+                        hubId: { type: string }
+                        date: { type: string, format: date }
+                        status: { $ref: "#/components/schemas/WeekStatus" }
+                        portions: { type: integer }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/dashboard/command:
+    post:
+      tags: [admin]
+      x-status: implemented
+      summary: Demo haftalık işlemleri (ADMIN)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [weekId, operation]
+              properties:
+                weekId: { type: string }
+                operation: { type: string, enum: [LOCK, RETRY, APPROVE, CONFIRM] }
+      responses:
+        "200":
+          description: İşlem tamamlandı
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok: { type: boolean }
+        "403": { $ref: "#/components/responses/Forbidden" }
         "409": { $ref: "#/components/responses/Conflict" }
 
   /admin/heatmap:
@@ -815,22 +880,35 @@ components:
         status: { $ref: "#/components/schemas/WeekStatus" }
         hubId: { type: [string, "null"] }
         cutoffAt: { type: string, format: date-time }
+        hubName: { type: string }
+        hubReason: { type: string }
         items:
           type: array
           items:
             type: object
             required: [date]
             properties:
-              orderItemId: { type: string }
+              orderItemId: { type: string, description: Oturum sahibine göre haftanın öğün kimliği }
+              feedbackScore: { type: integer, minimum: 1, maximum: 5 }
               date: { type: string, format: date }
+              scheduled: { type: boolean }
+              productionStatus:
+                anyOf:
+                  - $ref: "#/components/schemas/WeekStatus"
+                  - { type: "null" }
               dish: { $ref: "#/components/schemas/DishOption" }
               source: { type: string, enum: [OPTIMIZER, GREEDY, SWAP] }
 
     ProductionDay:
       type: object
-      required: [hubId, date, status, items]
+      required: [hubId, weekStart, date, status, items]
       properties:
         hubId: { type: string }
+        hubName: { type: string }
+        weekStart: { type: string, format: date }
+        allergenFlags:
+          type: array
+          items: { type: string }
         date: { type: string, format: date }
         status: { $ref: "#/components/schemas/WeekStatus" }
         capacityPortions: { type: integer }

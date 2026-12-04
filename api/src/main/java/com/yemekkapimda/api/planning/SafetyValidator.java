@@ -26,6 +26,12 @@ public final class SafetyValidator {
     public static List<String> check(Collection<Meal> meals, Map<String, UserFacts> users,
                                      Map<String, Set<String>> dishAllergens, Set<String> hubFlags,
                                      Set<String> expectedUsers, int days) {
+        return check(meals, users, dishAllergens, hubFlags, expectedUsers, days, Map.of());
+    }
+
+    public static List<String> check(Collection<Meal> meals, Map<String, UserFacts> users,
+                                     Map<String, Set<String>> dishAllergens, Set<String> hubFlags,
+                                     Set<String> expectedUsers, int days, Map<String, List<Integer>> schedules) {
         List<String> errors = new ArrayList<>();
         Map<String, Integer> perUserDay = new HashMap<>();
         for (Meal m : meals) {
@@ -45,6 +51,9 @@ public final class SafetyValidator {
             if (!Scoring.hubSafe(hubFlags, u.allergies(), u.severe())) {
                 errors.add("CAPRAZ_BULASMA: " + m.userId());
             }
+            if (m.day() < 0 || m.day() >= days || (schedules.containsKey(m.userId()) && !schedules.get(m.userId()).contains(m.day()))) {
+                errors.add("TAKVIM_DISI: " + m.userId() + " gün " + m.day());
+            }
             perUserDay.merge(m.userId() + "#" + m.day(), 1, Integer::sum);
         }
         Set<String> seen = new HashSet<>();
@@ -56,7 +65,7 @@ public final class SafetyValidator {
         }
         for (String u : expectedUsers) {
             for (int d = 0; d < days; d++) {
-                if (!seen.contains(u + "#" + d)) {
+                if ((!schedules.containsKey(u) || schedules.get(u).contains(d)) && !seen.contains(u + "#" + d)) {
                     errors.add("EKSIK: " + u + " gün " + d);
                 }
             }

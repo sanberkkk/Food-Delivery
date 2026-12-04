@@ -29,6 +29,15 @@ class SafetyValidatorTest {
     }
 
     @Test
+    void checksOnlySelectedDays() {
+        var schedule = Map.of("ayse", List.of(0), "can", List.of(1));
+        var meals = List.of(new Meal("ayse", 0, "fasulye"), new Meal("can", 1, "manti"));
+        assertThat(SafetyValidator.check(meals, users, dishes, Set.of(), users.keySet(), 2, schedule)).isEmpty();
+        assertThat(SafetyValidator.check(clean(), users, dishes, Set.of(), users.keySet(), 2, schedule))
+                .anyMatch(e -> e.startsWith("TAKVIM_DISI"));
+    }
+
+    @Test
     void cleanPlanPasses() {
         assertThat(SafetyValidator.check(clean(), users, dishes, Set.of(), Set.of("ayse", "can"), 2)).isEmpty();
     }

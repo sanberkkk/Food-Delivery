@@ -17,12 +17,13 @@ public final class AccessPolicy {
     /**
      * @param rule    metottaki, yoksa sınıftaki {@link Access}; hiç yoksa null
      * @param apiV1   uç nokta /api/v1 altında mı (sınıfın @RequestMapping'ine göre)
+     * @param demoMode eski demo uçları etkin mi
      * @param user    doğrulanmış kullanıcı; belirteç yok/geçersizse null
      */
-    public static Decision decide(Access rule, boolean apiV1, AuthUser user) {
+    public static Decision decide(Access rule, boolean apiV1, boolean demoMode, AuthUser user) {
         if (rule == null) {
-            // Eski demo uçları (/api/...) şimdilik açık; /api/v1'de kural unutulduysa kapalı.
-            return apiV1 ? Decision.MISSING_RULE : Decision.ALLOW;
+            // Eski uçlar sadece yerel demo modunda açık; v1 her zaman yetki kuralı ister.
+            return !apiV1 && demoMode ? Decision.ALLOW : Decision.MISSING_RULE;
         }
         if (rule.open()) {
             return Decision.ALLOW;

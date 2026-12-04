@@ -70,6 +70,8 @@ public final class MockOptimizer {
             }
             safe.put(u.ref(), ok);
         }
+        Map<String, UserIn> inputByRef = new HashMap<>();
+        req.users().forEach(u -> inputByRef.putIfAbsent(u.ref(), u));
         Map<String, Map<String, Integer>> scores = new HashMap<>();
         req.users().forEach(u -> scores.put(u.ref(), u.scores() == null ? Map.of() : u.scores()));
 
@@ -82,12 +84,16 @@ public final class MockOptimizer {
         long scoreSum = 0;
 
         for (int day = 0; day < days; day++) {
+            Map<String, List<String>> dailySafe = new LinkedHashMap<>();
+            for (var entry : safe.entrySet()) {
+                if (inputByRef.get(entry.getKey()).wantsDay(day)) dailySafe.put(entry.getKey(), entry.getValue());
+            }
             // 1) Günün menüsü: henüz yemeği olmayan kullanıcıları en çok kapsayan yemeği ekle (açgözlü küme örtüsü).
             List<String> menu = new ArrayList<>();
-            Set<String> uncovered = new LinkedHashSet<>(safe.keySet());
+            Set<String> uncovered = new LinkedHashSet<>(dailySafe.keySet());
             boolean strict = true; // önce tekrar sınırına uyan yemeklerle örtmeyi dene
             while (!uncovered.isEmpty()) {
-                String best = pickDish(dishes, day, menu, weekMenu, maxWeek, uncovered, safe, scores, repeats,
+                String best = pickDish(dishes, day, menu, weekMenu, maxWeek, uncovered, dailySafe, scores, repeats,
                         maxRepeat, neutral, strict);
                 if (best == null) {
                     if (strict) {
@@ -100,7 +106,7 @@ public final class MockOptimizer {
                 weekMenu.add(best);
                 final String chosen = best;
                 final boolean byRepeat = strict;
-                uncovered.removeIf(ref -> safe.get(ref).contains(chosen)
+                uncovered.removeIf(ref -> dailySafe.get(ref).contains(chosen)
                         && (!byRepeat || repeats.getOrDefault(ref + "#" + chosen, 0) < maxRepeat));
             }
             // Örtü tamamsa, kalan çeşit hakkını puan artışı çeşit cezasını aşan yemeklerle doldur.
@@ -113,7 +119,7 @@ public final class MockOptimizer {
                         continue;
                     }
                     long gain = 0;
-                    for (Map.Entry<String, List<String>> e : safe.entrySet()) {
+                    for (Map.Entry<String, List<String>> e : dailySafe.entrySet()) {
                         String ref = e.getKey();
                         if (!e.getValue().contains(dish) || repeats.getOrDefault(ref + "#" + dish, 0) >= maxRepeat) {
                             continue;
@@ -146,7 +152,7 @@ public final class MockOptimizer {
             // 2) Atama: kullanıcıya menüdeki en yüksek puanlı güvenli yemek; tekrar sınırını mümkünse koru.
             Map<String, Integer> portions = new LinkedHashMap<>();
             menu.forEach(m -> portions.put(m, 0));
-            for (Map.Entry<String, List<String>> e : safe.entrySet()) {
+            for (Map.Entry<String, List<String>> e : dailySafe.entrySet()) {
                 String ref = e.getKey();
                 String pick = null;
                 int pickScore = Integer.MIN_VALUE;
@@ -187,7 +193,7 @@ public final class MockOptimizer {
         long ideal = 0;
         for (Map.Entry<String, List<String>> e : safe.entrySet()) {
             int best = e.getValue().stream().mapToInt(d -> scores.get(e.getKey()).getOrDefault(d, neutral)).max().orElse(0);
-            ideal += (long) best * days;
+            for (int day = 0; day < days; day++) if (inputByRef.get(e.getKey()).wantsDay(day)) ideal += best;
         }
         double seconds = (System.nanoTime() - t0) / 1e9;
         boolean safetyOk = true;
