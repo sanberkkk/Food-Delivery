@@ -226,20 +226,20 @@ Kişi 1 sistemin omurgasını kurar: veri, kimlik, haftalık döngü ve optimize
 
 **Hafta 3 — Haftalık döngü**
 
-- [ ] Durum makinesi ve geçiş kuralları (izin verilmeyen geçiş = 409 hatası)
-- [ ] `Clock` soyutlaması + cut-off, optimizasyon ve final kilit işleri (`@Scheduled` + ShedLock)
-- [ ] Optimizasyon işi: hub × gün başına istek oluştur, paralel çağır (en fazla 4 eşzamanlı), sonucu alerjen açısından tekrar kontrol et, `menu_item` ve `order_item`'a yaz, `optimization_run`'a kaydet
+- [x] Durum makinesi ve geçiş kuralları (izin verilmeyen geçiş = 409 hatası) — `WeekStatus` + `WeekService.transition`
+- [x] Cut-off, optimizasyon ve final kilit — `CutoffScheduler` + ShedLock; saat `Clock` soyutlaması yerine demo komutları ve `Europe/Istanbul`
+- [x] Optimizasyon işi: hub başına kuyruk (`JOB_CONCURRENCY`), `SafetyValidator`, `meal_assignment` / `menu_day` / `optimization_job`
 
 **Hafta 4 — Mutfak, admin ve değişim**
 
-- [ ] Değişim penceresi: alternatif listesi ve yemek değişimi (porsiyonlar güncellenir, çeşit sayısı değişmez)
-- [ ] Mutfak üretim listesi ve durum butonları; `production_order`
-- [ ] Admin uç noktaları: Kişi 3'ün coğrafi view'larını JSON olarak sunar; `demo/advance`
+- [x] Değişim penceresi: alternatif listesi ve yemek değişimi — `/api/v1/me/weeks/{weekId}/alternatives` ve `.../order/items/{date}`
+- [x] Mutfak üretim listesi ve durum butonları — `KitchenController`, `ProductionService`
+- [x] Admin uç noktaları: ısı haritası, hub hücreleri, optimizasyon çalışmaları, `POST /api/v1/admin/demo/advance`
 
 **Hafta 5 — Sağlamlık**
 
-- [ ] Testcontainers ile entegrasyon testi: 200 kullanıcıyla bir haftanın tamamı `DRAFT`'tan `DELIVERED`'a
-- [ ] Hata düzeltmeleri; demo verisini sıfırlamak için `POST /admin/demo/reset`
+- [ ] Testcontainers ile entegrasyon testi: 200 kullanıcıyla bir haftanın tamamı `DRAFT`'tan `DELIVERED`'a — birim testler var; tam döngü hâlâ `docker compose` + `scripts/smoke.sh`
+- [x] Demo verisini sıfırlamak için `POST /api/v1/admin/demo/reset`
 
 **Teslimleri:** çalışan API (Swagger UI'de görünür), migration'lar, döngüyü uçtan uca çalıştıran test.
 
@@ -261,20 +261,20 @@ Kişi 2 üç rolün ekranlarını tek bir React (Next.js) uygulamasında yapar v
 
 **Hafta 3 — Haftalık deneyim**
 
-- [ ] Abonelik günleri sayfası
-- [ ] Haftalık sipariş ekranı: duruma göre görünüm (`DRAFT`'ta "cut-off'a kalan süre", `OPTIMIZED`'da "değiştir" butonu, `DELIVERED`'da puan ver)
-- [ ] Değişim ekranı: alternatif yemekler, alerjen etiketleriyle
+- [x] Abonelik günleri sayfası — `/app/abonelik`
+- [x] Haftalık sipariş ekranı — `/app/hafta` (durum, değişim, teslim puanı)
+- [x] Değişim ekranı: alternatif yemekler, alerjen etiketleriyle
 
 **Hafta 4 — Paneller ve gerçek API**
 
-- [ ] Mutfak paneli: günlük üretim listesi (yemek, porsiyon, alerjenler), başlat / teslim edildi butonları
-- [ ] Admin paneli: demodaki `HexMap` bileşeni (MapLibre + h3-js) ile talep ısı haritası (res 7/8 seçilebilir), hub hizmet alanı hücrelerinin çerçevesi, optimizasyon çalışmaları tablosu, "demo saatini ilerlet" butonu
-- [ ] Mock'tan gerçek backend'e geçiş; uyumsuzlukları `openapi.yaml` üzerinden çöz
+- [x] Mutfak paneli — `/kitchen`
+- [x] Admin paneli — `/admin`: HexMap, res 7/8, hub halkaları, iş tablosu, demo komutları ve sıfırlama
+- [x] Rol ekranları gerçek `/api/v1` kullanır; eski demo ekranları `/demo` altında durur
 
 **Hafta 5 — Cila**
 
-- [ ] PWA manifest, mobil düzen, yükleniyor/hata durumları
-- [ ] Demo senaryosu ve rapor için ekran görüntüleri
+- [x] PWA manifest (`start_url: /app`), mobil düzen ve hata durumları
+- [ ] Demo senaryosu için ekran görüntüleri — rapora elle eklenir
 
 **Dikkat:** H3 hücre ID'lerini daima metin olarak kullan; `h3-js` 4.x ile `cellToBoundary` çağrısı metin ID alır. Alınan ID'yi `Number()` ile asla çevirme.
 
@@ -286,32 +286,32 @@ Kişi 3 "nerede" ve "ne pişecek" sorularının sahibidir: H3 SQL'leri ve durums
 
 **Hafta 1 — Sözleşme ve iskelet**
 
-- [ ] `solve.schema.json` ve `contracts/examples/` (küçük, orta, `INFEASIBLE` örnekleri)
-- [ ] FastAPI iskeleti: `/health`, örnek yanıt dönen `/solve`
-- [ ] postgis + h3-pg Docker imajının Dockerfile'ı; `CREATE EXTENSION h3` çalıştığını doğrula
+- [x] `solve.schema.json` ve `contracts/examples/` — canlı sözleşme `POST /v1/menu/solve` (haftalık) ve `POST /v1/hubs/mclp`
+- [x] FastAPI: `/health`, `/v1/menu/solve`, `/v1/hubs/mclp`
+- [x] postgis + h3-pg Docker imajı — `db/Dockerfile`, `db/init/20_h3.sql`
 
 **Hafta 2 — Coğrafi katman ve veri**
 
-- [ ] `V200__geo_*.sql`: `address.h3_r9` üretilmiş sütunu, hub hücresi (res 8) etrafında `h3_grid_disk(k = serviceRing; demo: 8)` ile `service_area`
-- [ ] View'lar: `v_demand_r7` / `v_demand_r8` (`h3_cell_to_parent` ile toplama), `v_uncovered_demand` (yoğun ama hiçbir hub alanına düşmeyen hücreler; EM'nin hub yeri seçimi modeline girdi)
+- [x] `V200__geo_service_area.sql` + `R__geo_analytics.sql`: `service_area`, `v_demand_r7` / `v_demand_r8`, `v_uncovered_demand`. H3 hücresi Java'da hesaplanır; h3-pg varsa halka SQL'de de doldurulur
+- [x] View'lar admin ısı haritasına (`GET /api/v1/admin/heatmap?res=7|8`) bağlandı
 - [x] Sentetik veri üretici: İstanbul'da 2 hub (Kadıköy, Şişli) çevresinde 200 kullanıcı, 30 yemek, malzeme ve alerjenler → `api/src/main/resources/seed/istanbul.json` (`scripts/seed-source/`). SQL seed (`R__seed_dev.sql`) kullanılmıyor; API bu JSON'u yüklüyor.
 
 **Hafta 3 — Tam model**
 
-- [ ] Alerjen ön filtresi + ağır alerji/hub bayrağı kuralı, malzeme puanlarından kullanıcı–yemek puanı (demodaki `optimize.ts` ile aynı kurallar; küçük veride iki sonuç karşılaştırılır)
-- [ ] Kısıtlar: tek atama, `y ≤ x`, kapasite, en fazla çeşit, minimum parti, `recentDishIds` ile haftalık tekrar sınırı; amacın α/β dengesi
-- [ ] Süre sınırı ve durum eşleme (`OPTIMAL`, `FEASIBLE`, `INFEASIBLE`)
-- [ ] Testler: her çözümde alerjen ihlali = 0, `menu` porsiyon toplamı = atama sayısı
+- [x] Alerjen ön filtresi, ağır alerji/hub bayrağı, yemek puanı (Hafta 2 kararı: malzeme puanı sözleşmeden çıktı)
+- [x] Kısıtlar ve α/β — `optimizer/app/menu.py`, `contracts/model-params.yaml`; tekrar sınırı `maxRepeat`
+- [x] Süre sınırı, açgözlü yedek, `OK | DEGRADED | FAILED`
+- [x] Testler: `optimizer/tests` (alerjen ihlali yok, min-batch, sözleşme örnekleri)
 
 **Hafta 4 — Entegrasyon ve ölçüm**
 
-- [ ] Backend'in gerçek çağrılarıyla uçtan uca çalışma; hataları Kişi 1 ile kapat
-- [ ] 200 / 1.000 / 2.000 kullanıcıyla süre ölçümü, `optimization_run` kayıtlarından
-- [ ] Kişi 2'ye ısı haritası veri biçimi için destek
+- [x] Backend gerçek `/v1/menu/solve` çağırır (`OPTIMIZER_MODE=real`); `mock` yalnızca Python'suz geliştirme
+- [x] Süre ölçümü — `optimizer/scripts/benchmark.py`, sonuç `optimizer/benchmarks/latest.json`
+- [x] Isı haritası — `GET /api/v1/admin/heatmap`
 
 **Hafta 5 — Rapor girdisi**
 
-- [ ] Benchmark tablosu ve şekilleri güncelle; EM için α/β duyarlılık denemesi (3–4 değer)
+- [x] Benchmark JSON'u repoda; α/β `contracts/model-params.yaml` üzerinden değişir. Rapor şekilleri ayrıca çizilir
 
 **Teslimleri:** `/solve` servisi ve testleri, coğrafi migration ve view'lar, sentetik veri, benchmark sonuçları.
 

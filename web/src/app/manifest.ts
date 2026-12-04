@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "YemekKapımda",
     short_name: "YemekKapımda",
     description: "Haftalık Anadolu ev yemeği aboneliği",
-    start_url: "/menu",
+    start_url: "/app",
     display: "standalone",
     background_color: "#f6efe4",
     theme_color: "#b23a2f",
