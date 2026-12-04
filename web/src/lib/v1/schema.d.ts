@@ -693,7 +693,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Teslim sonrası puan */
+        /**
+         * Teslim sonrası puan
+         * @description Yalnızca oturum sahibinin teslim edilmiş öğünü. Aynı öğünün puanı güncellenebilir.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -780,7 +783,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** CONFIRMED → IN_PRODUCTION */
+        /** Seçilen mutfak ve gün için CONFIRMED → IN_PRODUCTION */
         post: {
             parameters: {
                 query?: never;
@@ -820,7 +823,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** IN_PRODUCTION → DELIVERED (teslimat simüle) */
+        /** Seçilen mutfak ve gün için IN_PRODUCTION → DELIVERED (teslimat simüle) */
         post: {
             parameters: {
                 query?: never;
@@ -852,33 +855,109 @@ export interface paths {
         trace?: never;
     };
     "/admin/dashboard": {
-        parameters: { query?: never; header?: never; path?: never; cookie?: never };
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Operasyon, H3 ve mutfak üretim özeti (ADMIN) */
         get: {
-            parameters: { query?: never; header?: never; path?: never; cookie?: never };
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
             requestBody?: never;
             responses: {
-                200: { headers: { [name: string]: unknown }; content: { "application/json": {
-                    planning: Record<string, unknown>; system: Record<string, unknown>; map: Record<string, unknown>;
-                    kitchens: Record<string, unknown>[];
-                    productionDays: { hubId: string; date: string; status: components["schemas"]["WeekStatus"]; portions: number }[];
-                } } };
+                /** @description Dashboard verileri */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            planning: {
+                                [key: string]: unknown;
+                            };
+                            system: {
+                                [key: string]: unknown;
+                            };
+                            map: {
+                                [key: string]: unknown;
+                            };
+                            kitchens: {
+                                [key: string]: unknown;
+                            }[];
+                            productionDays: {
+                                hubId: string;
+                                /** Format: date */
+                                date: string;
+                                status: components["schemas"]["WeekStatus"];
+                                portions: number;
+                            }[];
+                        };
+                    };
+                };
                 403: components["responses"]["Forbidden"];
             };
         };
-        put?: never; post?: never; delete?: never; options?: never; head?: never; patch?: never; trace?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
     "/admin/dashboard/command": {
-        parameters: { query?: never; header?: never; path?: never; cookie?: never };
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Demo haftalık işlemleri (ADMIN) */
         post: {
-            parameters: { query?: never; header?: never; path?: never; cookie?: never };
-            requestBody: { content: { "application/json": { weekId: string; operation: "LOCK" | "RETRY" | "APPROVE" | "CONFIRM" } } };
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        weekId: string;
+                        /** @enum {string} */
+                        operation: "LOCK" | "RETRY" | "APPROVE" | "CONFIRM";
+                    };
+                };
+            };
             responses: {
-                200: { headers: { [name: string]: unknown }; content: { "application/json": { ok: boolean } } };
+                /** @description İşlem tamamlandı */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok: boolean;
+                        };
+                    };
+                };
                 403: components["responses"]["Forbidden"];
                 409: components["responses"]["Conflict"];
             };
         };
-        get?: never; put?: never; delete?: never; options?: never; head?: never; patch?: never; trace?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
     "/admin/heatmap": {
         parameters: {
@@ -1284,6 +1363,7 @@ export interface components {
             hubName?: string;
             hubReason?: string;
             items: {
+                /** @description Oturum sahibine göre haftanın öğün kimliği */
                 orderItemId?: string;
                 feedbackScore?: number;
                 /** Format: date */
@@ -1298,6 +1378,7 @@ export interface components {
         ProductionDay: {
             hubId: string;
             hubName?: string;
+            /** Format: date */
             weekStart: string;
             allergenFlags?: string[];
             /** Format: date */
