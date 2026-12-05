@@ -37,11 +37,11 @@ export default async function OpsPage() {
       </section>
 
       {shortBatches.length > 0 && (
-        <Panel className="border-l-4 border-[#c47b2b]">
+        <Panel className="border-l-4 border-honey-ink">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="font-[family-name:var(--font-display)] text-xl">Minimum partinin altında yemekler</h2>
-              <p className="mt-2 max-w-3xl text-sm text-[#5c4639]">
+              <h2 className="font-display font-semibold tracking-tight text-xl">Minimum partinin altında yemekler</h2>
+              <p className="mt-2 max-w-3xl text-sm text-ink-2">
                 Çözücü bu günlerde minimum partiyi gevşetti. Alerjen, çapraz bulaşma ve kapasite kuralları duruyor.
                 Hafta, bu liste onaylanmadan mutfağa gönderilemez.
               </p>
@@ -50,7 +50,7 @@ export default async function OpsPage() {
               <Pill tone="ok">Onaylandı</Pill>
             ) : week.status === "OPTIMIZED" ? (
               <form action={approveShortBatches}>
-                <button className="rounded-full bg-[#b23a2f] px-4 py-2 text-sm text-white">
+                <button className="rounded-full bg-ink px-4 py-2 text-sm text-white">
                   İstisnayı onayla
                 </button>
               </form>
@@ -60,7 +60,7 @@ export default async function OpsPage() {
           </div>
           <div className="mt-4 overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="text-xs uppercase tracking-wide text-[#7a6456]">
+              <thead className="text-xs uppercase tracking-wide text-muted">
                 <tr>
                   <th className="py-2 pr-3">Hub</th>
                   <th className="pr-3">Gün</th>
@@ -71,7 +71,7 @@ export default async function OpsPage() {
               </thead>
               <tbody>
                 {shortBatches.map((b) => (
-                  <tr key={`${b.hubId}-${b.day}-${b.dishId}`} className="border-t border-[#efe2d2]">
+                  <tr key={`${b.hubId}-${b.day}-${b.dishId}`} className="border-t border-surface-3">
                     <td className="py-2 pr-3 font-medium">{b.hubName}</td>
                     <td className="pr-3">{b.dayName} · {b.date}</td>
                     <td className="pr-3">{b.dishName}</td>
@@ -86,13 +86,13 @@ export default async function OpsPage() {
       )}
 
       <Panel>
-        <h2 className="font-[family-name:var(--font-display)] text-xl">Optimizasyon işleri</h2>
+        <h2 className="font-display font-semibold tracking-tight text-xl">Optimizasyon işleri</h2>
         {jobs.length === 0 ? (
-          <p className="mt-2 text-sm text-[#7a6456]">Bu hafta için iş yok — hafta kilitlenince oluşur.</p>
+          <p className="mt-2 text-sm text-muted">Bu hafta için iş yok — hafta kilitlenince oluşur.</p>
         ) : (
           <div className="mt-3 overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="text-xs uppercase tracking-wide text-[#7a6456]">
+              <thead className="text-xs uppercase tracking-wide text-muted">
                 <tr>
                   <th className="py-2 pr-3">Hub</th>
                   <th className="pr-3">İş</th>
@@ -106,16 +106,16 @@ export default async function OpsPage() {
               </thead>
               <tbody>
                 {jobs.map((j) => (
-                  <tr key={j.id} className="border-t border-[#efe2d2] align-top">
+                  <tr key={j.id} className="border-t border-surface-3 align-top">
                     <td className="py-2 pr-3 font-medium">{j.hubId}</td>
                     <td className="pr-3">
                       <Pill tone={JOB_TONE[j.status]}>{j.status}</Pill>
-                      <span className="ml-1 text-xs text-[#7a6456]">deneme {j.attempts}</span>
-                      {j.lastError && <p className="mt-1 max-w-xs text-xs text-[#8c2a21]">{j.lastError}</p>}
+                      <span className="ml-1 text-xs text-muted">deneme {j.attempts}</span>
+                      {j.lastError && <p className="mt-1 max-w-xs text-xs text-tomato-ink">{j.lastError}</p>}
                     </td>
                     <td className="pr-3">
                       {j.resultStatus && <Pill tone={j.resultStatus === "OK" ? "ok" : j.resultStatus === "DEGRADED" ? "warn" : "bad"}>{j.resultStatus}</Pill>}
-                      {j.stats && j.stats.fallbackDays > 0 && <p className="text-xs text-[#7a6456]">{j.stats.fallbackDays} gün yedek</p>}
+                      {j.stats && j.stats.fallbackDays > 0 && <p className="text-xs text-muted">{j.stats.fallbackDays} gün yedek</p>}
                     </td>
                     <td className="pr-3">{j.stats ? `${j.stats.assignableUsers}/${j.stats.users}` : "—"}</td>
                     <td className="pr-3">{j.stats ? `${j.stats.profiles} (≤${j.stats.maxVariables} değişken)` : "—"}</td>
@@ -144,7 +144,7 @@ export default async function OpsPage() {
             </table>
           </div>
         )}
-        <p className="mt-3 text-xs text-[#7a6456]">
+        <p className="mt-3 text-xs text-muted">
           Kalite = amaç değeri / ideal üst sınır (her kullanıcının en sevdiği güvenli yemeği alması). Profil = aynı alerji+puan
           vektörüne sahip kullanıcıların birleştirilmesi; değişken sayısı kullanıcı sayısıyla değil profil sayısıyla büyür.
         </p>
@@ -152,7 +152,7 @@ export default async function OpsPage() {
 
       <div className="grid gap-6 md:grid-cols-2">
         <Panel>
-          <h2 className="font-[family-name:var(--font-display)] text-xl">Hub ataması</h2>
+          <h2 className="font-display font-semibold tracking-tight text-xl">Hub ataması</h2>
           <ul className="mt-3 space-y-1 text-sm">
             {Object.entries(assignmentReasons).map(([r, n]) => (
               <li key={r} className="flex justify-between">
@@ -160,18 +160,18 @@ export default async function OpsPage() {
                 <strong>{n}</strong>
               </li>
             ))}
-            {Object.keys(assignmentReasons).length === 0 && <li className="text-[#7a6456]">Henüz yok.</li>}
+            {Object.keys(assignmentReasons).length === 0 && <li className="text-muted">Henüz yok.</li>}
           </ul>
         </Panel>
         <Panel>
-          <h2 className="font-[family-name:var(--font-display)] text-xl">Durum geçişleri (denetim kaydı)</h2>
+          <h2 className="font-display font-semibold tracking-tight text-xl">Durum geçişleri (denetim kaydı)</h2>
           <ol className="mt-3 space-y-1 text-sm">
             {transitions.map((t, i) => (
               <li key={i} className="flex justify-between gap-3">
                 <span>
-                  {t.from ?? "∅"} → <strong>{t.to}</strong> <span className="text-xs text-[#7a6456]">{t.actor}{t.note ? ` · ${t.note}` : ""}</span>
+                  {t.from ?? "∅"} → <strong>{t.to}</strong> <span className="text-xs text-muted">{t.actor}{t.note ? ` · ${t.note}` : ""}</span>
                 </span>
-                <span className="text-xs text-[#7a6456]">{new Date(t.at).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" })}</span>
+                <span className="text-xs text-muted">{new Date(t.at).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" })}</span>
               </li>
             ))}
           </ol>

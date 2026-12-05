@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/outfit";
-import "@fontsource-variable/fraunces";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -9,7 +8,7 @@ export const metadata: Metadata = {
   applicationName: "YemekKapımda",
 };
 
-export const viewport: Viewport = { themeColor: "#b23a2f" };
+export const viewport: Viewport = { themeColor: "#121411" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
