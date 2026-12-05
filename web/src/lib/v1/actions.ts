@@ -92,9 +92,9 @@ export async function savePreferences(_prev: FormState, form: FormData): Promise
     if (e instanceof V1Error && e.status === 401) redirect("/cikis?expired=1");
     return { error: message(e) };
   }
-  return {
-    ok: allergens.length === 0 && !consent ? "Kaydedildi. Alerji bilginiz yok; sağlık verisi tutulmuyor." : "Tercihleriniz kaydedildi.",
-  };
+  // Kayıt başarılı: sıradaki adıma (abonelik günleri) geç.
+  revalidatePath("/app", "layout");
+  redirect("/app/abonelik");
 }
 
 export async function saveSubscription(_prev: FormState, form: FormData): Promise<FormState> {
@@ -109,12 +109,14 @@ export async function saveSubscription(_prev: FormState, form: FormData): Promis
       ...(await auth()),
       body: { days, mealsPerDay: 1 },
     }));
-    return { ok: "Abonelik günleriniz kaydedildi." };
   } catch (e) {
     if (e instanceof V1Error && e.status === 401) redirect("/cikis?expired=1");
     if (e instanceof V1Error && e.code === "ADDRESS_REQUIRED") redirect("/app/adres");
     return { error: message(e) };
   }
+  // Kayıt başarılı: sıradaki adıma (bu haftanın menüsü) geç. redirect try dışında olmalı, yoksa catch yakalar.
+  revalidatePath("/app", "layout");
+  redirect("/app/hafta");
 }
 
 export async function swapDish(_prev: FormState, form: FormData): Promise<FormState> {
