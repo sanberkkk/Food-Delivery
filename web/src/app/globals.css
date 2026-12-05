@@ -1,25 +1,70 @@
 @import "tailwindcss";
 @import "maplibre-gl/dist/maplibre-gl.css";
 
-:root {
-  /* Fontlar npm paketinden self-host edilir: derleme sırasında Google Fonts erişimi gerekmez. */
-  --font-sans: "Outfit Variable";
-  --font-display: "Fraunces Variable";
-  --paper: #f6efe4;
-  --ink: #2b1c12;
-  --brick: #b23a2f;
-  --olive: #6b7f3b;
-  --gold: #d4a054;
+/*
+ * Tasarım dili: açık gri zemin, beyaz yuvarlak kartlar, neredeyse siyah metin, limon yeşili vurgu,
+ * kum ve pastel kartlar. Renkler yalnızca buradan gelir; bileşenlerde sabit hex yazılmaz
+ * (bg-canvas, text-ink, bg-lime-soft …).
+ */
+@theme {
+  /* Font npm paketinden self-host edilir: derleme sırasında Google Fonts erişimi gerekmez. */
+  --font-sans: "Outfit Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Outfit Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-canvas: #f2f3ef;
+  --color-surface: #ffffff;
+  --color-surface-2: #f6f7f3;
+  --color-surface-3: #eceee8;
+  --color-line: #e4e6e0;
+  --color-line-strong: #c9ccc4;
+
+  --color-ink: #121411;
+  --color-ink-2: #3b3f39;
+  --color-muted: #7d8279;
+
+  --color-lime: #c4e86c;
+  --color-lime-strong: #9bcb3a;
+  --color-lime-soft: #e8f5c8;
+  --color-lime-ink: #3e5a10;
+
+  --color-sand: #efe7da;
+  --color-sand-soft: #f7f2ea;
+
+  --color-honey: #f2c84b;
+  --color-honey-soft: #fff3cf;
+  --color-honey-ink: #7a5807;
+
+  --color-tomato: #e2624c;
+  --color-tomato-soft: #fbe2dc;
+  --color-tomato-ink: #a3341f;
+
+  --color-sky: #3b82f6;
+
+  --radius-4xl: 2rem;
 }
 
 body {
-  background: var(--paper);
-  color: var(--ink);
-  font-family: var(--font-sans), sans-serif;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: var(--color-lime);
 }
 
 .maplibregl-popup-content {
-  font-family: var(--font-sans), sans-serif;
-  border-radius: 12px;
+  font-family: var(--font-sans);
+  border-radius: 16px;
   padding: 10px 12px;
+}
+
+/* Sayfa geçişlerinde yumuşak giriş */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.animate-rise { animation: rise 0.45s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .animate-rise { animation: none; }
 }

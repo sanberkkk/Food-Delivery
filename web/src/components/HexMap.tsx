@@ -49,8 +49,8 @@ export function HexMap({ layers, readOnly = false }: { layers: MapLayers; readOn
           "fill-color": [
             "case",
             ["==", ["get", "kind"], "gap"],
-            "#d4a054",
-            ["interpolate", ["linear"], ["get", "demand"], 1, "#f3d7c4", 4, "#e08a6a", 8, "#b23a2f"],
+            "#f2c84b",
+            ["interpolate", ["linear"], ["get", "demand"], 1, "#e8f5c8", 4, "#b5dc58", 8, "#5e8a1f"],
           ],
           "fill-opacity": 0.55,
         },
@@ -59,7 +59,7 @@ export function HexMap({ layers, readOnly = false }: { layers: MapLayers; readOn
         id: "demand-line",
         type: "line",
         source: "demand",
-        paint: { "line-color": "#2b1c12", "line-width": 0.4, "line-opacity": 0.35 },
+        paint: { "line-color": "#121411", "line-width": 0.4, "line-opacity": 0.35 },
       });
 
       for (const hub of layers.hubs) {
@@ -71,7 +71,7 @@ export function HexMap({ layers, readOnly = false }: { layers: MapLayers; readOn
       }
       for (const c of layers.candidates) {
         const el = document.createElement("div");
-        el.className = "h-3.5 w-3.5 rounded-full border-2 border-white bg-[#2b1c12] shadow";
+        el.className = "h-3.5 w-3.5 rounded-full border-2 border-white bg-ink shadow";
         new maplibregl.Marker({ element: el })
           .setLngLat([c.lng, c.lat])
           .setPopup(new maplibregl.Popup().setText(`Aday: ${c.name} (${c.cell})`))
@@ -103,7 +103,7 @@ export function HexMap({ layers, readOnly = false }: { layers: MapLayers; readOn
   }, [layers.demand]);
 
   return (
-    <div className="overflow-hidden rounded-3xl border border-[#e6d5c3] bg-white shadow-sm">
+    <div className="overflow-hidden rounded-3xl border border-line bg-white shadow-sm">
       <div ref={ref} className="h-[560px] w-full" />
     </div>
   );

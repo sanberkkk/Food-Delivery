@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { BarStat, FloatChip, Plate, Ring, SegmentProgress, SlideLink } from "@/components/ui";
+import { Brand } from "@/components/v1/Brand";
 import { api, tryApi } from "@/lib/api";
 import type { MapData } from "@/lib/types";
 import { unwrap, v1 } from "@/lib/v1/client";
@@ -16,6 +18,13 @@ async function optional<T>(fn: () => Promise<T>): Promise<T | null> {
   }
 }
 
+const STEPS = [
+  ["Adresini seç", "Haritada evini işaretle; seni en yakın mahalle mutfağına bağlayalım."],
+  ["Tercihlerini gir", "Alerjilerini ve sevdiğin yemekleri işaretle, hafta içi günlerini seç."],
+  ["Perşembe akşamı menün hazır", "Tercih penceresi kapanınca mutfağın menüsü herkesin tercihine göre planlanır."],
+  ["Hafta içi her gün kapında", "Menü yayınlanınca bir günün yemeğini o günün diğer seçenekleriyle değiştirebilirsin."],
+] as const;
+
 export default async function Landing() {
   const s = await session();
   const [dishes, allergens, map] = await Promise.all([
@@ -25,156 +34,195 @@ export default async function Landing() {
   ]);
   const allergenName = Object.fromEntries((allergens ?? []).map((a) => [a.id, a.name]));
   const hubs = map.ok ? map.data.hubs : [];
+  const home = s ? (HOME_BY_ROLE[s.role] ?? "/app") : null;
+  const allergenCount = allergens?.length || 14;
+  const dishCount = dishes?.length ?? 0;
 
   return (
     <>
-      <header className="sticky top-0 z-20 border-b border-[#e6d5c3] bg-[#f6efe4]/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="grid h-9 w-9 place-items-center rounded-full bg-[#b23a2f] text-sm font-semibold text-white">YK</span>
-            <span className="font-[family-name:var(--font-display)] text-lg">YemekKapımda</span>
-          </Link>
+      <header className="sticky top-0 z-20 bg-canvas/85 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4">
+          <Brand />
           <nav className="flex flex-wrap items-center gap-1 text-sm">
-            <a href="#nasil" className="rounded-full px-3 py-1.5 hover:bg-[#efe2d2]">Nasıl çalışır</a>
-            <a href="#guven" className="rounded-full px-3 py-1.5 hover:bg-[#efe2d2]">Alerji güvenliği</a>
-            {dishes && dishes.length > 0 && <a href="#yemekler" className="rounded-full px-3 py-1.5 hover:bg-[#efe2d2]">Yemekler</a>}
-            {hubs.length > 0 && <a href="#bolgeler" className="rounded-full px-3 py-1.5 hover:bg-[#efe2d2]">Bölgeler</a>}
-            {s ? (
-              <Link href={HOME_BY_ROLE[s.role] ?? "/app"} className="ml-2 rounded-full bg-[#2b1c12] px-4 py-1.5 text-white">
-                Hesabıma git
-              </Link>
+            <a href="#nasil" className="hidden rounded-full px-4 py-2 text-ink-2 hover:bg-surface md:inline-block">Nasıl çalışır</a>
+            <a href="#guven" className="hidden rounded-full px-4 py-2 text-ink-2 hover:bg-surface md:inline-block">Alerji güvenliği</a>
+            {dishCount > 0 && <a href="#yemekler" className="hidden rounded-full px-4 py-2 text-ink-2 hover:bg-surface md:inline-block">Yemekler</a>}
+            {hubs.length > 0 && <a href="#bolgeler" className="hidden rounded-full px-4 py-2 text-ink-2 hover:bg-surface md:inline-block">Bölgeler</a>}
+            {home ? (
+              <Link href={home} className="ml-2 rounded-full bg-ink px-5 py-2 text-white">Hesabıma git</Link>
             ) : (
               <>
-                <Link href="/giris" className="ml-2 rounded-full px-3 py-1.5 hover:bg-[#efe2d2]">Giriş</Link>
-                <Link href="/kayit" className="rounded-full bg-[#b23a2f] px-4 py-1.5 text-white">Kayıt ol</Link>
+                <Link href="/giris" className="ml-2 rounded-full px-4 py-2 hover:bg-surface">Giriş</Link>
+                <Link href="/kayit" className="rounded-full bg-ink px-5 py-2 text-white">Kayıt ol</Link>
               </>
             )}
           </nav>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-16 px-4 py-10">
-        <section className="rounded-3xl bg-[#2b1c12] px-8 py-14 text-[#f6efe4] md:px-14">
-          <p className="text-sm uppercase tracking-[0.2em] text-[#d4a054]">Haftalık ev yemeği aboneliği · İstanbul</p>
-          <h1 className="mt-4 max-w-3xl font-[family-name:var(--font-display)] text-4xl leading-tight md:text-6xl">
-            Anadolu’nun ev yemekleri, her gün kapında.
-          </h1>
-          <p className="mt-5 max-w-2xl text-lg text-[#e6d5c3]">
-            Mahallene en yakın mutfakta, senin tercihlerine göre planlanır. Alerjin varsa o yemek sana asla gelmez.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link href={s ? HOME_BY_ROLE[s.role] ?? "/app" : "/kayit"} className="rounded-full bg-[#b23a2f] px-6 py-3 font-medium text-white">
-              {s ? "Hesabıma git" : "Hemen kayıt ol"}
-            </Link>
-            <a href="#nasil" className="rounded-full px-6 py-3 ring-1 ring-[#e6d5c3]/40 hover:bg-white/10">Nasıl çalışır?</a>
+      <main className="mx-auto max-w-6xl space-y-6 px-4 pb-16">
+        {/* ---------------------------------------------------------------- hero */}
+        <section className="grid items-stretch gap-6 lg:grid-cols-[1.05fr_0.95fr]">
+          <div className="animate-rise flex flex-col justify-between gap-10 rounded-[2.5rem] bg-surface p-8 md:p-12">
+            <div>
+              <SegmentProgress total={4} done={1} label="Tanıtım" />
+              <h1 className="mt-10 font-display text-5xl font-semibold leading-[1.02] tracking-tight md:text-7xl">
+                Ev yemekleri,{" "}
+                <span className="relative top-[-0.15em] inline-flex items-center gap-2 rounded-full bg-surface-3 py-1.5 pl-1.5 pr-4 align-middle text-sm font-normal tracking-normal text-muted md:text-base">
+                  <span className="grid h-8 w-8 place-items-center rounded-full bg-lime text-base">🥗</span>
+                  Hoş geldin
+                </span>
+                <br />
+                senin yolunla,
+                <br />
+                her gün.
+              </h1>
+              <p className="mt-6 max-w-md text-lg text-ink-2">
+                Mahallendeki mutfakta, senin tercihlerine göre planlanır. Alerjin varsa o yemek sana asla gelmez.
+              </p>
+            </div>
+            <div className="max-w-md space-y-4">
+              <SlideLink href={home ?? "/kayit"}>{home ? "Hesabıma git" : "Hemen başla"}</SlideLink>
+              {!home && (
+                <p className="text-center text-sm text-muted">
+                  Zaten hesabın var mı?{" "}
+                  <Link href="/giris" className="font-medium text-ink">
+                    Giriş yap
+                  </Link>
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="relative min-h-[420px] overflow-hidden rounded-[2.5rem] bg-sand">
+            <Plate className="absolute -bottom-16 -right-10 w-[115%] max-w-[620px]" />
+            <FloatChip className="absolute left-8 top-10">{dishCount || 16} yöresel yemek</FloatChip>
+            <FloatChip className="absolute right-8 top-24">{allergenCount} alerjen kontrolü</FloatChip>
+            <FloatChip className="absolute bottom-10 left-10">Haftada 5 gün</FloatChip>
           </div>
         </section>
 
-        <section id="nasil" className="scroll-mt-24">
-          <h2 className="font-[family-name:var(--font-display)] text-3xl">Nasıl çalışır?</h2>
-          <ol className="mt-6 grid gap-4 md:grid-cols-4">
-            {[
-              ["Adresini seç", "Haritada evini işaretle; seni en yakın mahalle mutfağına bağlayalım."],
-              ["Tercihlerini gir", "Alerjilerini ve sevdiğin yemekleri işaretle. Hangi hafta içi günler yemek istediğini seç."],
-              ["Perşembe akşamı menün hazır", "Tercih penceresi kapanınca mutfağın haftalık menüsü herkesin tercihine göre planlanır."],
-              ["Hafta içi her gün kapında", "Menü yayınlanınca bir günün yemeğini o günün diğer seçenekleriyle değiştirebilirsin."],
-            ].map(([title, body], i) => (
-              <li key={title} className="rounded-3xl bg-white p-6 ring-1 ring-[#e6d5c3]">
-                <span className="font-[family-name:var(--font-display)] text-3xl text-[#b23a2f]">{i + 1}</span>
-                <h3 className="mt-2 font-medium">{title}</h3>
-                <p className="mt-2 text-sm leading-6 text-[#5c4639]">{body}</p>
+        {/* ---------------------------------------------------------------- nasıl çalışır */}
+        <section id="nasil" className="scroll-mt-24 rounded-[2.5rem] bg-surface p-8 md:p-12">
+          <h2 className="font-display text-4xl font-semibold tracking-tight md:text-5xl">Nasıl çalışır?</h2>
+          <ol className="mt-8 grid gap-4 md:grid-cols-4">
+            {STEPS.map(([title, body], i) => (
+              <li key={title} className="rounded-3xl bg-surface-2 p-6">
+                <SegmentProgress total={4} done={i + 1} label={`Adım ${i + 1}`} />
+                <p className="mt-6 text-sm text-muted">Adım {i + 1}</p>
+                <h3 className="mt-1 text-lg font-medium leading-snug">{title}</h3>
+                <p className="mt-2 text-sm leading-6 text-ink-2">{body}</p>
               </li>
             ))}
           </ol>
-          <p className="mt-4 text-sm text-[#7a6456]">
-            Neden haftalık? Mutfak ne kadar yemek pişireceğini önceden bilir; israf azalır, fiyat makul kalır.
-          </p>
         </section>
 
-        <section id="guven" className="grid scroll-mt-24 gap-6 md:grid-cols-3">
-          <div className="md:col-span-1">
-            <h2 className="font-[family-name:var(--font-display)] text-3xl">Alerji güvenliği</h2>
-            <p className="mt-3 text-[#5c4639]">Alerji bir tercih değil, kuraldır. Menü planlanırken üç katmanda kontrol edilir.</p>
+        {/* ---------------------------------------------------------------- güven */}
+        <section id="guven" className="grid scroll-mt-24 gap-6 lg:grid-cols-2">
+          <div className="rounded-[2.5rem] bg-lime-soft p-8 md:p-10">
+            <h2 className="font-display text-4xl font-semibold tracking-tight">Alerji bir tercih değil, kural.</h2>
+            <div className="mt-8 flex flex-wrap items-center gap-8">
+              <Ring value={allergenCount} max={allergenCount}>
+                <p className="font-display text-4xl font-semibold tracking-tight">{allergenCount}</p>
+                <p className="text-xs text-lime-ink">alerjen</p>
+              </Ring>
+              <div className="space-y-4">
+                <BarStat value="3" label="kontrol katmanı" color="lime" />
+                <BarStat value="0" label="elle etiket" color="honey" />
+                <BarStat value="%100" label="şifreli sağlık verisi" color="tomato" />
+              </div>
+            </div>
           </div>
-          <ul className="grid gap-4 md:col-span-2 md:grid-cols-3">
-            <Feature title="Malzemeden türetilir">
-              Bir yemeğin alerjenleri elle yazılmaz; içindeki malzemelerden otomatik çıkar. Unutulan etiket olmaz.
-            </Feature>
-            <Feature title="Çapraz bulaşmaya karşı">
-              Ağır alerjin varsa, o alerjeni mutfağında işleyen yerlerden de yemek gönderilmez.
-            </Feature>
-            <Feature title="Verin korunur">
-              Alerji bilgin sağlık verisidir (KVKK). Açık rızanla, şifreli saklanır; rızanı geri çekersen silinir.
-            </Feature>
+          <ul className="grid gap-4">
+            {[
+              ["Malzemeden türetilir", "Bir yemeğin alerjenleri elle yazılmaz; içindeki malzemelerden otomatik çıkar. Unutulan etiket olmaz."],
+              ["Çapraz bulaşmaya karşı", "Ağır alerjin varsa, o alerjeni mutfağında işleyen yerlerden de yemek gönderilmez."],
+              ["Verin korunur", "Alerji bilgin sağlık verisidir (KVKK). Açık rızanla, şifreli saklanır; rızanı geri çekersen silinir."],
+            ].map(([title, body]) => (
+              <li key={title} className="flex gap-4 rounded-3xl bg-surface p-6">
+                <span className="mt-1 h-10 w-1.5 shrink-0 rounded-full bg-lime-strong" />
+                <span>
+                  <span className="block text-lg font-medium">{title}</span>
+                  <span className="mt-1 block text-sm leading-6 text-ink-2">{body}</span>
+                </span>
+              </li>
+            ))}
           </ul>
         </section>
 
-        {dishes && dishes.length > 0 && (
-          <section id="yemekler" className="scroll-mt-24">
+        {/* ---------------------------------------------------------------- yemekler */}
+        {dishes && dishCount > 0 && (
+          <section id="yemekler" className="scroll-mt-24 rounded-[2.5rem] bg-surface p-8 md:p-12">
             <div className="flex flex-wrap items-end justify-between gap-3">
-              <h2 className="font-[family-name:var(--font-display)] text-3xl">Mutfaklarımızdan</h2>
-              <p className="text-sm text-[#7a6456]">{dishes.length} yöresel yemek · haftalık menüler bunlardan seçilir</p>
+              <h2 className="font-display text-4xl font-semibold tracking-tight md:text-5xl">Mutfaklarımızdan</h2>
+              <p className="text-sm text-muted">{dishCount} yöresel yemek · haftalık menüler bunlardan seçilir</p>
             </div>
-            <div className="mt-6 grid gap-3 md:grid-cols-3">
+            <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {dishes.map((d) => (
-                <article key={d.id} className="rounded-2xl bg-white p-4 ring-1 ring-[#e6d5c3]">
+                <article key={d.id} className="rounded-3xl bg-surface-2 p-5">
                   <div className="flex items-start justify-between gap-3">
-                    <h3 className="font-medium">{d.name}</h3>
-                    {d.region && <span className="shrink-0 text-xs text-[#6b7f3b]">{d.region}</span>}
+                    <h3 className="text-lg font-medium">{d.name}</h3>
+                    {d.region && <span className="shrink-0 rounded-full bg-surface px-3 py-1 text-xs text-muted">{d.region}</span>}
                   </div>
-                  {d.description && <p className="mt-1 text-sm text-[#7a6456]">{d.description}</p>}
-                  <p className="mt-2 text-xs text-[#b23a2f]">
-                    {d.allergens.length ? `İçerir: ${d.allergens.map((a) => allergenName[a] ?? a).join(", ")}` : "Belirgin alerjen yok"}
-                  </p>
+                  {d.description && <p className="mt-1 text-sm text-ink-2">{d.description}</p>}
+                  <div className="mt-4 flex flex-wrap gap-1.5">
+                    {d.allergens.length ? (
+                      d.allergens.map((a) => (
+                        <span key={a} className="rounded-full bg-tomato-soft px-2.5 py-0.5 text-xs text-tomato-ink">
+                          {allergenName[a] ?? a}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="rounded-full bg-lime-soft px-2.5 py-0.5 text-xs text-lime-ink">Belirgin alerjen yok</span>
+                    )}
+                  </div>
                 </article>
               ))}
             </div>
           </section>
         )}
 
+        {/* ---------------------------------------------------------------- bölgeler */}
         {hubs.length > 0 && (
-          <section id="bolgeler" className="scroll-mt-24 rounded-3xl bg-white p-8 ring-1 ring-[#e6d5c3]">
-            <h2 className="font-[family-name:var(--font-display)] text-3xl">Hizmet verdiğimiz bölgeler</h2>
-            <ul className="mt-5 flex flex-wrap gap-2">
+          <section id="bolgeler" className="scroll-mt-24 rounded-[2.5rem] bg-sand p-8 md:p-12">
+            <h2 className="font-display text-4xl font-semibold tracking-tight">Hizmet verdiğimiz bölgeler</h2>
+            <ul className="mt-6 flex flex-wrap gap-2">
               {hubs.map((h) => (
-                <li key={h.id} className="rounded-full bg-[#e3ead2] px-4 py-2 text-[#4c5c26]">
-                  {h.name} <span className="text-sm text-[#6b7f3b]">· {h.neighborhood} ve çevresi</span>
+                <li key={h.id}>
+                  <FloatChip>
+                    <span className="h-2 w-2 rounded-full bg-lime-strong" /> {h.name}
+                    <span className="font-normal text-muted">· {h.neighborhood} ve çevresi</span>
+                  </FloatChip>
                 </li>
               ))}
             </ul>
-            <p className="mt-5 max-w-2xl text-[#5c4639]">
+            <p className="mt-6 max-w-2xl text-ink-2">
               Bölgen listede yok mu? Yine de kayıt ol: bekleme listesine alınırsın. Bir bölgede yeterli talep oluştuğunda oraya yeni
               mutfak açıyoruz ve sana haber veriyoruz.
             </p>
           </section>
         )}
 
-        {!s && (
-          <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-[#b23a2f] px-8 py-10 text-white">
-            <p className="font-[family-name:var(--font-display)] text-2xl md:text-3xl">Bu haftanın menüsüne katılmak için kayıt ol.</p>
-            <Link href="/kayit" className="rounded-full bg-white px-6 py-3 font-medium text-[#b23a2f]">Kayıt ol</Link>
+        {/* ---------------------------------------------------------------- çağrı */}
+        {!home && (
+          <section className="grid items-center gap-6 rounded-[2.5rem] bg-ink p-8 text-white md:grid-cols-[1fr_380px] md:p-12">
+            <p className="font-display text-3xl font-semibold tracking-tight md:text-4xl">Bu haftanın menüsüne katılmak için kayıt ol.</p>
+            <SlideLink href="/kayit" tone="light">
+              Hemen başla
+            </SlideLink>
           </section>
         )}
       </main>
 
-      <footer className="border-t border-[#e6d5c3]">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-[#7a6456]">
+      <footer>
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-8 text-sm text-muted">
           <span>© {new Date().getFullYear()} YemekKapımda · Anadolu’dan ev yemeği aboneliği</span>
           <span className="flex gap-4">
-            <Link href="/giris" className="hover:underline">Giriş</Link>
-            <Link href="/demo" className="hover:underline">Demo ekranı</Link>
+            <Link href="/giris" className="hover:text-ink">Giriş</Link>
+            <Link href="/demo" className="hover:text-ink">Demo ekranı</Link>
           </span>
         </div>
       </footer>
     </>
-  );
-}
-
-function Feature({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <li className="rounded-3xl bg-white p-6 ring-1 ring-[#e6d5c3]">
-      <h3 className="font-medium">{title}</h3>
-      <p className="mt-2 text-sm leading-6 text-[#5c4639]">{children}</p>
-    </li>
   );
 }

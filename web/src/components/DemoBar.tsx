@@ -23,9 +23,9 @@ export function DemoBar({
   const known = options.some((u) => u.id === demoUserId);
   const s = week.status;
   return (
-    <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-3 text-sm">
+    <div className="mx-auto mb-4 flex max-w-6xl flex-wrap items-center gap-2 rounded-[2rem] bg-surface px-5 py-3 text-sm">
       <form action={setDemoUser} className="flex items-center gap-2">
-        <label htmlFor="demo-user" className="text-[#7a6456]">Demo kullanıcı</label>
+        <label htmlFor="demo-user" className="text-muted">Demo kullanıcı</label>
         <select
           id="demo-user"
           name="userId"
@@ -33,7 +33,7 @@ export function DemoBar({
           // görünür; bunun yerine açıkça "seçin" yazsın.
           defaultValue={known ? demoUserId : ""}
           required
-          className="rounded-full border border-[#e6d5c3] bg-white px-3 py-1.5"
+          className="rounded-full bg-surface-2 px-4 py-2 outline-none focus:ring-2 focus:ring-lime-strong"
         >
           {!known && (
             <option value="" disabled>
@@ -46,47 +46,47 @@ export function DemoBar({
             </option>
           ))}
         </select>
-        <button className="rounded-full bg-white px-3 py-1.5 ring-1 ring-[#e6d5c3]">Seç</button>
+        <button className="rounded-full bg-surface-3 px-4 py-2 hover:bg-line">Seç</button>
       </form>
-      <span className="mx-1 h-5 w-px bg-[#e6d5c3]" />
+      <span className="mx-1 h-5 w-px bg-line" />
       <form className="flex flex-wrap items-center gap-2">
-        <span className="text-[#7a6456]">{week.label}</span>
+        <span className="text-muted">{week.label}</span>
         {s === "DRAFT" && (
-          <button formAction={lockWeek} className="rounded-full bg-[#b23a2f] px-3 py-1.5 text-white">
+          <button formAction={lockWeek} className="rounded-full bg-ink px-4 py-2 text-white hover:bg-ink-2">
             Cut-off: kilitle ve optimize et
           </button>
         )}
         {s === "LOCKED" && (
           <>
-            <button formAction={retryFailedJobs} className="rounded-full bg-white px-3 py-1.5 ring-1 ring-[#e6d5c3]">
+            <button formAction={retryFailedJobs} className="rounded-full bg-surface-3 px-4 py-2 hover:bg-line">
               Başarısız işleri yeniden dene
             </button>
-            <button formAction={transitionWeek.bind(null, "DRAFT")} className="rounded-full px-3 py-1.5 text-[#7a6456]">
+            <button formAction={transitionWeek.bind(null, "DRAFT")} className="rounded-full px-3 py-1.5 text-muted">
               Kilidi aç
             </button>
           </>
         )}
         {s === "OPTIMIZED" && batchBlocked && (
-          <span className="rounded-full bg-[#f6e3bf] px-3 py-1.5 text-[#7a5212]">
+          <span className="rounded-full bg-honey-soft px-3 py-1.5 text-honey-ink">
             Minimum parti onayı Operasyon sayfasında
           </span>
         )}
         {s === "OPTIMIZED" && !batchBlocked && (
-          <button formAction={transitionWeek.bind(null, "CONFIRMED")} className="rounded-full bg-[#6b7f3b] px-3 py-1.5 text-white">
+          <button formAction={transitionWeek.bind(null, "CONFIRMED")} className="rounded-full bg-ink px-4 py-2 text-white hover:bg-ink-2">
             Değişim penceresini kapat · mutfağa gönder
           </button>
         )}
         {s === "CONFIRMED" && (
-          <button formAction={transitionWeek.bind(null, "IN_PRODUCTION")} className="rounded-full bg-[#6b7f3b] px-3 py-1.5 text-white">
+          <button formAction={transitionWeek.bind(null, "IN_PRODUCTION")} className="rounded-full bg-ink px-4 py-2 text-white hover:bg-ink-2">
             Üretime başla
           </button>
         )}
         {s === "IN_PRODUCTION" && (
-          <button formAction={transitionWeek.bind(null, "DELIVERED")} className="rounded-full bg-[#6b7f3b] px-3 py-1.5 text-white">
+          <button formAction={transitionWeek.bind(null, "DELIVERED")} className="rounded-full bg-ink px-4 py-2 text-white hover:bg-ink-2">
             Teslim edildi
           </button>
         )}
-        <button formAction={resetDemo} className="rounded-full px-3 py-1.5 text-[#7a6456]">
+        <button formAction={resetDemo} className="rounded-full px-3 py-1.5 text-muted">
           Veriyi sıfırla
         </button>
       </form>

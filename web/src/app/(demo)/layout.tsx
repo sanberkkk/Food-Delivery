@@ -17,12 +17,14 @@ export default async function DemoLayout({ children }: { children: React.ReactNo
     <>
       <Nav status={week?.status} />
       {res.ok && week ? (
+        <div className="px-4">
         <DemoBar
           week={week}
           users={res.data[1]}
           demoUserId={userId}
           batchBlocked={res.data[0].shortBatches.length > 0 && !res.data[0].batchApproved}
         />
+        </div>
       ) : null}
       <AutoRefresh active={week?.status === "LOCKED"} />
       <div className="mx-auto max-w-6xl px-4 pb-16">

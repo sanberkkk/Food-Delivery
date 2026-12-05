@@ -5,6 +5,7 @@ import type { GeoJSONSource, Map as MapLibreMap, Marker } from "maplibre-gl";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { cellToBoundary } from "h3-js";
 import { saveAddress, type AddressResult } from "@/lib/v1/actions";
+import { SlideButton } from "@/components/ui";
 import type { FeatureCollection } from "@/lib/h3";
 import type { Schemas } from "@/lib/v1/client-types";
 
@@ -47,7 +48,7 @@ export function AddressMap({ initial, areas }: { initial: Schemas["AddressRespon
     });
     const place = (lng: number, lat: number) => {
       if (!markerRef.current) {
-        markerRef.current = new maplibregl.Marker({ color: "#b23a2f", draggable: true }).setLngLat([lng, lat]).addTo(map);
+        markerRef.current = new maplibregl.Marker({ color: "#121411", draggable: true }).setLngLat([lng, lat]).addTo(map);
         markerRef.current.on("dragend", () => {
           const p = markerRef.current!.getLngLat();
           setPin({ lat: p.lat, lng: p.lng });
@@ -65,7 +66,7 @@ export function AddressMap({ initial, areas }: { initial: Schemas["AddressRespon
         new maplibregl.Marker({ color: a.color, scale: 0.7 }).setLngLat([a.lng, a.lat]).setPopup(new maplibregl.Popup().setText(`${a.name} mutfağı`)).addTo(map);
       }
       map.addSource("cell", { type: "geojson", data: initial ? cellFeature(initial.h3R8) : { type: "FeatureCollection", features: [] } });
-      map.addLayer({ id: "cell", type: "line", source: "cell", paint: { "line-color": "#2b1c12", "line-width": 2, "line-dasharray": [2, 1] } });
+      map.addLayer({ id: "cell", type: "line", source: "cell", paint: { "line-color": "#121411", "line-width": 2, "line-dasharray": [2, 1] } });
       if (initial) place(initial.lng, initial.lat);
     });
     map.on("click", (e) => place(e.lngLat.lng, e.lngLat.lat));
@@ -96,33 +97,35 @@ export function AddressMap({ initial, areas }: { initial: Schemas["AddressRespon
   }
 
   return (
-    <div className="grid gap-4 md:grid-cols-[1.6fr_1fr]">
-      <div className="overflow-hidden rounded-3xl border border-[#e6d5c3] bg-white">
-        <div ref={ref} className="h-[460px] w-full" aria-label="Adres seçme haritası" />
+    <div className="grid gap-5 md:grid-cols-[1.5fr_1fr]">
+      <div className="overflow-hidden rounded-[2.5rem] bg-surface p-2">
+        <div ref={ref} className="h-[480px] w-full overflow-hidden rounded-[2rem]" aria-label="Adres seçme haritası" />
       </div>
       <div className="space-y-4">
-        <section className="rounded-3xl bg-white p-5 ring-1 ring-[#e6d5c3]">
-          <p className="text-sm text-[#5c4639]">
+        <section className="space-y-4 rounded-[2.5rem] bg-surface p-6">
+          <p className="text-sm text-ink-2">
             {pin ? `Seçilen nokta: ${pin.lat.toFixed(5)}, ${pin.lng.toFixed(5)}` : "Haritada evinizin olduğu yere tıklayın; pini sürükleyerek düzeltebilirsiniz."}
           </p>
-          <label className="mt-3 block text-sm">
-            Semt (isteğe bağlı)
+          <label className="block">
+            <span className="sr-only">Semt</span>
             <input
               value={neighborhood}
               onChange={(e) => setNeighborhood(e.target.value)}
               maxLength={80}
-              className="mt-1 w-full rounded-xl border border-[#e6d5c3] px-3 py-2"
+              placeholder="Semt (isteğe bağlı)"
+              className="w-full rounded-2xl bg-surface-2 px-4 py-3.5 outline-none ring-1 ring-transparent focus:bg-surface focus:ring-lime-strong"
             />
           </label>
-          <button
+          <SlideButton
+            type="button"
             onClick={save}
+            pending={pending}
             disabled={!pin || pending || (!dirty && neighborhood === (saved?.neighborhood ?? ""))}
-            className="mt-4 w-full rounded-full bg-[#b23a2f] py-2.5 text-white disabled:opacity-50"
           >
             {pending ? "Kaydediliyor…" : "Bu konumu kaydet"}
-          </button>
+          </SlideButton>
         </section>
-        {result.error && <p role="alert" className="rounded-2xl bg-[#f3d3cf] px-4 py-3 text-sm text-[#8c2a21]">{result.error}</p>}
+        {result.error && <p role="alert" className="rounded-[2rem] bg-tomato-soft px-5 py-4 text-sm text-tomato-ink">{result.error}</p>}
         {saved && !result.error && <AddressResultCard a={saved} />}
       </div>
     </div>
@@ -132,9 +135,9 @@ export function AddressMap({ initial, areas }: { initial: Schemas["AddressRespon
 function AddressResultCard({ a }: { a: Schemas["AddressResponse"] }) {
   if (!a.hubId) {
     return (
-      <section role="status" className="rounded-3xl border-l-4 border-[#d4a054] bg-[#fbf1df] p-5 text-sm">
-        <p className="font-medium text-[#7a5212]">Bu adres şu an hizmet alanımızın dışında.</p>
-        <p className="mt-1 text-[#5c4639]">
+      <section role="status" className="rounded-[2rem] bg-honey-soft p-6 text-sm">
+        <p className="font-medium text-honey-ink">Bu adres şu an hizmet alanımızın dışında.</p>
+        <p className="mt-1 text-ink-2">
           {a.reason === "CAPRAZ_BULASMA"
             ? "Yakındaki mutfak, ağır alerjiniz olan bir alerjeni işliyor; güvenliğiniz için oradan servis veremiyoruz."
             : "Bekleme listesine eklendiniz. Bölgenizde yeterli talep oluştuğunda yeni mutfak açıldığında haber vereceğiz."}
@@ -143,14 +146,15 @@ function AddressResultCard({ a }: { a: Schemas["AddressResponse"] }) {
     );
   }
   return (
-    <section role="status" className="rounded-3xl border-l-4 border-[#6b7f3b] bg-[#eef2e2] p-5 text-sm">
-      <p className="font-medium text-[#4c5c26]">Yemekleriniz {a.hubName} mutfağından gelecek.</p>
-      <p className="mt-1 text-[#5c4639]">
+    <section role="status" className="rounded-[2rem] bg-lime-soft p-6 text-sm">
+      <p className="text-sm text-lime-ink">Mutfağın</p>
+      <p className="font-display text-2xl font-semibold tracking-tight">{a.hubName}</p>
+      <p className="mt-1 text-ink-2">
         {a.effectiveFrom === "NEXT_WEEK"
           ? "Bu haftanın planı kilitlendi; değişiklik gelecek haftadan itibaren geçerli."
           : "Bu haftanın planına dahilsiniz."}
       </p>
-      <p className="mt-2 text-xs text-[#7a6456]">H3 hücresi (res 8): <code>{a.h3R8}</code></p>
+      <p className="mt-2 text-xs text-muted">H3 hücresi (res 8): <code>{a.h3R8}</code></p>
     </section>
   );
 }

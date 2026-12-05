@@ -36,19 +36,19 @@ export default async function MenuPage() {
         <div className="grid gap-4 md:grid-cols-5">
           {menu.days.map(({ day, assigned, options }) => (
             <Panel key={day.day} className="p-4">
-              <p className="text-xs uppercase tracking-wide text-[#7a6456]">
+              <p className="text-xs uppercase tracking-wide text-muted">
                 {day.name} · {day.date}
               </p>
-              <h2 className="mt-1 min-h-14 font-[family-name:var(--font-display)] text-lg leading-tight">
+              <h2 className="mt-1 min-h-14 font-display font-semibold tracking-tight text-lg leading-tight">
                 {assigned?.name ?? "—"}
               </h2>
               {assigned && (
-                <p className="mt-1 text-xs text-[#7a6456]">
+                <p className="mt-1 text-xs text-muted">
                   puan {assigned.score} · {SOURCE[assigned.source] ?? assigned.source}
                 </p>
               )}
               {swappable && options.length > 1 && (
-                <div className="mt-3 space-y-1.5 border-t border-[#efe2d2] pt-3">
+                <div className="mt-3 space-y-1.5 border-t border-surface-3 pt-3">
                   {options
                     .filter((o) => o.dishId !== assigned?.dishId)
                     .map((o) => (
@@ -56,7 +56,7 @@ export default async function MenuPage() {
                         <button
                           disabled={!o.safe}
                           title={o.safe ? `${o.portions} porsiyon planlı` : `Size uygun değil: ${allergenText(o.allergens)}`}
-                          className="w-full rounded-xl bg-[#f6efe4] px-2 py-1.5 text-left text-xs hover:bg-[#efe2d2] disabled:cursor-not-allowed disabled:opacity-50"
+                          className="w-full rounded-xl bg-surface-2 px-2 py-1.5 text-left text-xs hover:bg-surface-3 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           ⇄ {o.name}
                           {!o.safe && <span className="ml-1"><Pill tone="bad">alerjen</Pill></span>}
