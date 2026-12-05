@@ -4,6 +4,7 @@ import * as maplibregl from "maplibre-gl";
 import type { GeoJSONSource, Map as MapLibreMap, Marker } from "maplibre-gl";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { cellToBoundary } from "h3-js";
+import { useRouter } from "next/navigation";
 import { saveAddress, type AddressResult } from "@/lib/v1/actions";
 import { SlideButton } from "@/components/ui";
 import type { FeatureCollection } from "@/lib/h3";
@@ -27,6 +28,7 @@ export function AddressMap({ initial, areas }: { initial: Schemas["AddressRespon
   const [pin, setPin] = useState<{ lat: number; lng: number } | null>(initial ? { lat: initial.lat, lng: initial.lng } : null);
   const [neighborhood, setNeighborhood] = useState(initial?.neighborhood ?? "");
   const [result, setResult] = useState<AddressResult>(initial ? { address: initial } : {});
+  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const saved = result.address;
   const dirty = !saved || !pin || Math.abs(saved.lat - pin.lat) > 1e-7 || Math.abs(saved.lng - pin.lng) > 1e-7;
@@ -92,6 +94,8 @@ export function AddressMap({ initial, areas }: { initial: Schemas["AddressRespon
       setResult(r);
       if (r.address) {
         (mapRef.current?.getSource("cell") as GeoJSONSource | undefined)?.setData(cellFeature(r.address.h3R8));
+        // Atanan mutfak kısa süre görünsün, sonra sıradaki adıma (tercihler) geç.
+        setTimeout(() => router.push("/app/tercihler"), 1200);
       }
     });
   }
