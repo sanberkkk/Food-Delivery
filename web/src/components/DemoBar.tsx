@@ -24,7 +24,9 @@ export function DemoBar({
   const s = week.status;
   return (
     <div className="mx-auto mb-4 flex max-w-6xl flex-wrap items-center gap-2 rounded-[2rem] bg-surface px-5 py-3 text-sm">
-      <form action={setDemoUser} className="flex items-center gap-2">
+      {/* key: seçim değişince form yeniden kurulsun. Yoksa React 19 action sonrası formu sıfırlar ve
+          select eski defaultValue'ya (listenin başına) döner; sayfa doğru kullanıcıyı gösterse de liste yanlış görünür. */}
+      <form key={demoUserId} action={setDemoUser} className="flex items-center gap-2">
         <label htmlFor="demo-user" className="text-muted">Demo kullanıcı</label>
         <select
           id="demo-user"
