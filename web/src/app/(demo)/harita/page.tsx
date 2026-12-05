@@ -5,7 +5,7 @@ import { api, tryApi } from "@/lib/api";
 import { collection, hexFeature, outline } from "@/lib/h3";
 import type { MapData } from "@/lib/types";
 
-const HUB_COLORS = ["#6b7f3b", "#2b4c7e", "#7a3b8f", "#2f7f7a"];
+const HUB_COLORS = ["#5e8a1f", "#3b82f6", "#e2624c", "#7a5807"];
 
 export default async function MapPage() {
   const res = await tryApi(() => api.get<MapData>("/api/geo/map"));
@@ -38,12 +38,12 @@ export default async function MapPage() {
         boşluğu en çok kapatanı CP-SAT ile seçer. Haritaya tıklamak bekleme listesine pin düşer (cold start talebi).
       </PageHead>
       <div className="flex flex-wrap gap-3 text-sm">
-        <Legend color="#b23a2f" label="Talep (hizmet alanında)" />
-        <Legend color="#d4a054" label="Kapsanmayan talep" />
+        <Legend color="#5e8a1f" label="Talep (hizmet alanında)" />
+        <Legend color="#f2c84b" label="Kapsanmayan talep" />
         {map.hubs.map((h, i) => (
           <Legend key={h.id} color={HUB_COLORS[i % HUB_COLORS.length]} label={`${h.name} halkası`} />
         ))}
-        <Legend color="#2b1c12" label="Aday mutfak" />
+        <Legend color="#121411" label="Aday mutfak" />
       </div>
       <HexMap layers={layers} />
       <div className="grid gap-4 md:grid-cols-4">
@@ -59,7 +59,7 @@ export default async function MapPage() {
 
 function Legend({ color, label }: { color: string; label: string }) {
   return (
-    <span className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 ring-1 ring-[#e6d5c3]">
+    <span className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 ring-1 ring-line">
       <span className="h-3 w-3 rounded-full" style={{ background: color }} />
       {label}
     </span>

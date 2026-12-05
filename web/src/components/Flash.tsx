@@ -6,8 +6,8 @@ export async function Flash() {
   return (
     <div
       role="status"
-      className={`mb-4 rounded-2xl px-4 py-2 text-sm ${
-        flash.kind === "error" ? "bg-[#f3d3cf] text-[#8c2a21]" : "bg-[#e3ead2] text-[#4c5c26]"
+      className={`mb-4 rounded-3xl px-4 py-2 text-sm ${
+        flash.kind === "error" ? "bg-tomato-soft text-tomato-ink" : "bg-lime-soft text-lime-ink"
       }`}
     >
       {flash.message}

@@ -8,7 +8,7 @@ export default async function LoginPage({ searchParams }: Props) {
   return (
     <>
       <AuthForm mode="login" next={next} expired={sp.expired === "1"} />
-      <details className="mt-4 rounded-2xl bg-[#efe2d2] px-4 py-3 text-sm text-[#4a372c]">
+      <details className="mt-4 rounded-2xl bg-surface-3 px-4 py-3 text-sm text-ink-2">
         <summary className="cursor-pointer">Demo hesapları</summary>
         <p className="mt-2">Şifre: <code>demo12345</code></p>
         <ul className="mt-1 space-y-0.5">
@@ -19,9 +19,9 @@ export default async function LoginPage({ searchParams }: Props) {
           <li><code>admin@yemekkapimda.test</code> — operasyon</li>
         </ul>
       </details>
-      <p className="mt-4 text-center text-sm text-[#7a6456]">
+      <p className="mt-4 text-center text-sm text-muted">
         Sunum için tüm sistemi giriş yapmadan görmek isterseniz:{" "}
-        <a href="/demo" className="text-[#b23a2f] underline">demo ekranı</a>
+        <a href="/demo" className="text-ink underline">demo ekranı</a>
       </p>
     </>
   );
