@@ -28,7 +28,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   if (!accounts.ok) return <ApiDown error={accounts.error} />;
   if (!heat.ok) return <ApiDown error={heat.error} />;
   const { planning: { week, jobs, transitions, assignmentReasons, shortBatches, batchApproved }, system, map, kitchens, productionDays } = res.data;
-  const colors = ["#6b7f3b", "#2b4c7e", "#7a3b8f"];
+  const colors = ["#5e8a1f", "#3b82f6", "#e2624c"];
   const demand = heatRes === 7
     ? collection(heat.data.map(d => hexFeature(d.cell, { demand: d.count, waitlist: 0, kind: "covered" })))
     : collection(map.demand.map(d => hexFeature(d.cell, { demand: d.users, waitlist: d.waitlist, kind: d.covered ? "covered" : "gap" })));
@@ -64,16 +64,16 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           {week.status === "LOCKED" && jobs.some(j => j.status === "FAILED") && command("RETRY", "Başarısız işleri yeniden dene")}
           {week.status === "LOCKED" && <p className="text-sm">Optimizasyon tamamlanınca sayfayı yenileyin.</p>}
           {week.status === "OPTIMIZED" && (shortBatches.length === 0 || batchApproved) && command("CONFIRM", "Değişim penceresini kapat · mutfağa gönder")}
-          <form action={resetDemoAction}><button className="rounded-full bg-[#2b1c12] px-4 py-2 text-sm text-white">Demo verisini sıfırla</button></form>
+          <form action={resetDemoAction}><button className="rounded-full bg-ink px-4 py-2 text-sm text-white">Demo verisini sıfırla</button></form>
         </div>}
         {["CONFIRMED", "IN_PRODUCTION", "DELIVERED"].includes(week.status) && <p className="text-sm">Üretim ve teslimat durumları mutfakların günlük panellerinden güncellenir.</p>}
       </Panel>
       {shortBatches.length > 0 && (
-        <Panel className="border-l-4 border-[#c47b2b]">
+        <Panel className="border-l-4 border-honey-ink">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="font-[family-name:var(--font-display)] text-xl">Minimum partinin altında yemekler</h2>
-              <p className="mt-2 max-w-3xl text-sm text-[#5c4639]">
+              <h2 className="font-display font-semibold tracking-tight text-xl">Minimum partinin altında yemekler</h2>
+              <p className="mt-2 max-w-3xl text-sm text-ink-2">
                 Çözücü bu günlerde minimum partiyi gevşetti. Alerjen, çapraz bulaşma ve kapasite kuralları duruyor.
                 Hafta, bu liste onaylanmadan mutfağa gönderilemez.
               </p>
@@ -88,7 +88,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           </div>
           <div className="mt-4 overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="text-xs uppercase tracking-wide text-[#7a6456]">
+              <thead className="text-xs uppercase tracking-wide text-muted">
                 <tr>
                   <th className="py-2 pr-3">Hub</th>
                   <th className="pr-3">Gün</th>
@@ -99,7 +99,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               </thead>
               <tbody>
                 {shortBatches.map((b) => (
-                  <tr key={`${b.hubId}-${b.day}-${b.dishId}`} className="border-t border-[#efe2d2]">
+                  <tr key={`${b.hubId}-${b.day}-${b.dishId}`} className="border-t border-surface-3">
                     <td className="py-2 pr-3 font-medium">{b.hubName}</td>
                     <td className="pr-3">{b.dayName} · {b.date}</td>
                     <td className="pr-3">{b.dishName}</td>
@@ -114,13 +114,13 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       )}
 
       <Panel>
-        <h2 className="font-[family-name:var(--font-display)] text-xl">Optimizasyon işleri</h2>
+        <h2 className="font-display font-semibold tracking-tight text-xl">Optimizasyon işleri</h2>
         {jobs.length === 0 ? (
-          <p className="mt-2 text-sm text-[#7a6456]">Bu hafta için iş yok — hafta kilitlenince oluşur.</p>
+          <p className="mt-2 text-sm text-muted">Bu hafta için iş yok — hafta kilitlenince oluşur.</p>
         ) : (
           <div className="mt-3 overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="text-xs uppercase tracking-wide text-[#7a6456]">
+              <thead className="text-xs uppercase tracking-wide text-muted">
                 <tr>
                   <th className="py-2 pr-3">Hub</th>
                   <th className="pr-3">İş</th>
@@ -134,16 +134,16 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               </thead>
               <tbody>
                 {jobs.map((j) => (
-                  <tr key={j.id} className="border-t border-[#efe2d2] align-top">
+                  <tr key={j.id} className="border-t border-surface-3 align-top">
                     <td className="py-2 pr-3 font-medium">{j.hubId}</td>
                     <td className="pr-3">
                       <Pill tone={JOB_TONE[j.status]}>{j.status}</Pill>
-                      <span className="ml-1 text-xs text-[#7a6456]">deneme {j.attempts}</span>
-                      {j.lastError && <p className="mt-1 max-w-xs text-xs text-[#8c2a21]">{j.lastError}</p>}
+                      <span className="ml-1 text-xs text-muted">deneme {j.attempts}</span>
+                      {j.lastError && <p className="mt-1 max-w-xs text-xs text-tomato-ink">{j.lastError}</p>}
                     </td>
                     <td className="pr-3">
                       {j.resultStatus && <Pill tone={j.resultStatus === "OK" ? "ok" : j.resultStatus === "DEGRADED" ? "warn" : "bad"}>{j.resultStatus}</Pill>}
-                      {j.stats && j.stats.fallbackDays > 0 && <p className="text-xs text-[#7a6456]">{j.stats.fallbackDays} gün yedek</p>}
+                      {j.stats && j.stats.fallbackDays > 0 && <p className="text-xs text-muted">{j.stats.fallbackDays} gün yedek</p>}
                     </td>
                     <td className="pr-3">{j.stats ? `${j.stats.assignableUsers}/${j.stats.users}` : "—"}</td>
                     <td className="pr-3">{j.stats ? `${j.stats.profiles} (≤${j.stats.maxVariables} değişken)` : "—"}</td>
@@ -172,7 +172,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             </table>
           </div>
         )}
-        <p className="mt-3 text-xs text-[#7a6456]">
+        <p className="mt-3 text-xs text-muted">
           Kalite = amaç değeri / ideal üst sınır (her kullanıcının en sevdiği güvenli yemeği alması). Profil = aynı alerji+puan
           vektörüne sahip kullanıcıların birleştirilmesi; değişken sayısı kullanıcı sayısıyla değil profil sayısıyla büyür.
         </p>
@@ -180,7 +180,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
       <div className="grid gap-6 md:grid-cols-2">
         <Panel>
-          <h2 className="font-[family-name:var(--font-display)] text-xl">Hub ataması</h2>
+          <h2 className="font-display font-semibold tracking-tight text-xl">Hub ataması</h2>
           <ul className="mt-3 space-y-1 text-sm">
             {Object.entries(assignmentReasons).map(([r, n]) => (
               <li key={r} className="flex justify-between">
@@ -188,30 +188,30 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                 <strong>{n}</strong>
               </li>
             ))}
-            {Object.keys(assignmentReasons).length === 0 && <li className="text-[#7a6456]">Henüz yok.</li>}
+            {Object.keys(assignmentReasons).length === 0 && <li className="text-muted">Henüz yok.</li>}
           </ul>
         </Panel>
         <Panel>
-          <h2 className="font-[family-name:var(--font-display)] text-xl">Durum geçişleri (denetim kaydı)</h2>
+          <h2 className="font-display font-semibold tracking-tight text-xl">Durum geçişleri (denetim kaydı)</h2>
           <ol className="mt-3 space-y-1 text-sm">
             {transitions.map((t, i) => (
               <li key={i} className="flex justify-between gap-3">
                 <span>
-                  {t.from ?? "∅"} → <strong>{t.to}</strong> <span className="text-xs text-[#7a6456]">{t.actor}{t.note ? ` · ${t.note}` : ""}</span>
+                  {t.from ?? "∅"} → <strong>{t.to}</strong> <span className="text-xs text-muted">{t.actor}{t.note ? ` · ${t.note}` : ""}</span>
                 </span>
-                <span className="text-xs text-[#7a6456]">{new Date(t.at).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" })}</span>
+                <span className="text-xs text-muted">{new Date(t.at).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" })}</span>
               </li>
             ))}
           </ol>
         </Panel>
       </div>
       <Panel className="space-y-3">
-        <h2 className="font-[family-name:var(--font-display)] text-xl">Mutfak üretim takibi</h2>
-        {kitchens.map(h => <div key={h.hubId} className="space-y-2"><strong>{h.name}</strong><div className="grid gap-2 sm:grid-cols-5">{productionDays.filter(d => d.hubId === h.hubId).map(d => <div key={d.date} className="rounded-xl bg-[#f6efe4] p-3 text-sm"><p>{d.date}</p><strong>{d.portions} porsiyon</strong><p>{d.portions ? STATUS_LABEL[d.status as keyof typeof STATUS_LABEL] ?? d.status : "Üretim yok"}</p></div>)}</div></div>)}
+        <h2 className="font-display font-semibold tracking-tight text-xl">Mutfak üretim takibi</h2>
+        {kitchens.map(h => <div key={h.hubId} className="space-y-2"><strong>{h.name}</strong><div className="grid gap-2 sm:grid-cols-5">{productionDays.filter(d => d.hubId === h.hubId).map(d => <div key={d.date} className="rounded-xl bg-surface-2 p-3 text-sm"><p>{d.date}</p><strong>{d.portions} porsiyon</strong><p>{d.portions ? STATUS_LABEL[d.status as keyof typeof STATUS_LABEL] ?? d.status : "Üretim yok"}</p></div>)}</div></div>)}
       </Panel>
       <Panel className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-[family-name:var(--font-display)] text-xl">H3 talep haritası (res {heatRes})</h2>
+          <h2 className="font-display font-semibold tracking-tight text-xl">H3 talep haritası (res {heatRes})</h2>
           <div className="flex gap-2 text-sm">
             <Link href="/admin?res=8" className={heatRes === 8 ? "font-semibold underline" : "underline"}>res 8</Link>
             <Link href="/admin?res=7" className={heatRes === 7 ? "font-semibold underline" : "underline"}>res 7</Link>
@@ -221,7 +221,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <HexMap layers={layers} readOnly />
         <div className="grid gap-3 sm:grid-cols-3"><Stat label="Talep hücresi" value={heatRes === 7 ? heat.data.length : map.stats.cells}/><Stat label="Kapsama dışı kullanıcı" value={map.stats.usersInGap}/><Stat label="Bekleme listesi" value={map.stats.waitlist}/></div>
       </Panel>
-      <Panel className="space-y-3"><h2 className="font-[family-name:var(--font-display)] text-xl">Hesaplar ({accounts.data.length})</h2><div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr><th>E-posta</th><th>Rol</th><th>Son giriş</th></tr></thead><tbody>{accounts.data.map(a => <tr key={a.id} className="border-t border-[#e6d5c3]"><td className="py-2 pr-3">{a.email}</td><td className="pr-3">{a.role}</td><td>{a.lastLoginAt ? new Date(a.lastLoginAt).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" }) : "—"}</td></tr>)}</tbody></table></div></Panel>
+      <Panel className="space-y-3"><h2 className="font-display font-semibold tracking-tight text-xl">Hesaplar ({accounts.data.length})</h2><div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr><th>E-posta</th><th>Rol</th><th>Son giriş</th></tr></thead><tbody>{accounts.data.map(a => <tr key={a.id} className="border-t border-line"><td className="py-2 pr-3">{a.email}</td><td className="pr-3">{a.role}</td><td>{a.lastLoginAt ? new Date(a.lastLoginAt).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" }) : "—"}</td></tr>)}</tbody></table></div></Panel>
     </div>
   );
 }

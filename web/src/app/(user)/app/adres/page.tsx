@@ -1,12 +1,12 @@
 import { AddressMap, type ServiceArea } from "@/components/v1/AddressMap";
-import { ApiDown } from "@/components/ui";
+import { ApiDown, StepHead } from "@/components/ui";
 import { api, tryApi } from "@/lib/api";
 import { collection, outline } from "@/lib/h3";
 import type { MapData } from "@/lib/types";
 import { auth, unwrap, v1, V1Error } from "@/lib/v1/client";
 import { redirect } from "next/navigation";
 
-const COLORS = ["#6b7f3b", "#2b4c7e", "#7a3b8f", "#2f7f7a"];
+const COLORS = ["#5e8a1f", "#3b82f6", "#e2624c", "#7a5807"];
 
 export default async function AddressPage() {
   let initial = null;
@@ -33,13 +33,10 @@ export default async function AddressPage() {
 
   return (
     <>
-      <div>
-        <h1 className="font-[family-name:var(--font-display)] text-3xl">Teslimat adresi</h1>
-        <p className="mt-1 max-w-2xl text-[#5c4639]">
-          Haritada evinizin yerini işaretleyin. Renkli çerçeveler mutfaklarımızın teslimat alanı; dışında kalırsanız bekleme
-          listesine alınırsınız ve bölgenize mutfak açıldığında haber veririz.
-        </p>
-      </div>
+      <StepHead step={1} title="Teslimat adresin">
+        Haritada evinin yerini işaretle. Renkli çerçeveler mutfaklarımızın teslimat alanı; dışında kalırsan bekleme listesine
+        alınırsın ve bölgene mutfak açıldığında haber veririz.
+      </StepHead>
       <AddressMap initial={initial} areas={areas} />
     </>
   );

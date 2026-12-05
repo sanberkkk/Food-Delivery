@@ -1,4 +1,4 @@
-import { ApiDown, Panel } from "@/components/ui";
+import { ApiDown, Panel, StepHead } from "@/components/ui";
 import { PreferencesForm } from "@/components/v1/PreferencesForm";
 import { auth, load, v1 } from "@/lib/v1/client";
 
@@ -17,15 +17,12 @@ export default async function PreferencesPage() {
 
   return (
     <>
-      <div>
-        <h1 className="font-[family-name:var(--font-display)] text-3xl">Alerji ve beğeniler</h1>
-        <p className="mt-1 max-w-2xl text-[#5c4639]">
-          Alerjenler kesin kuraldır: işaretlediğiniz alerjeni içeren yemek size hiçbir koşulda gelmez. Beğeniler ise menüyü
-          sizin zevkinize yaklaştırır.
-        </p>
-      </div>
+      <StepHead step={2} title="Alerji ve beğenilerin">
+        Alerjenler kesin kuraldır: işaretlediğin alerjeni içeren yemek sana hiçbir koşulda gelmez. Beğeniler ise menüyü senin
+        zevkine yaklaştırır.
+      </StepHead>
       {!prefs.data.editable && (
-        <Panel className="border-l-4 border-[#d4a054] py-4">
+        <Panel className="bg-honey-soft py-4">
           <p className="text-sm">
             Bu haftanın tercih penceresi kapandı (cut-off). Değişiklikleri bir sonraki haftanın tercih penceresinde yapabilirsiniz.
           </p>
