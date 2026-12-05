@@ -1,7 +1,14 @@
 #!/usr/bin/env bash
 # Uçtan uca duman testi: docker compose up sonrası haftalık döngüyü API üzerinden koşturur.
-#   ./scripts/smoke.sh            (varsayılan API http://localhost:8080)
+#   ./scripts/smoke.sh [on|off]   (varsayılan API http://localhost:8080)
+#     on  (varsayılan): cut-off yapılır → optimize → menü, değişim, mutfak, onay da test edilir
+#     off: cut-off yapılmaz; hafta tercih döneminde (DRAFT) kalır, sadece kilit öncesi adımlar test edilir
 set -euo pipefail
+CUTOFF=${1:-${CUTOFF:-on}}
+case "$CUTOFF" in
+  on|off) ;;
+  *) echo "kullanım: $0 [on|off]  (cut-off yapılsın mı; varsayılan on)" >&2; exit 2 ;;
+esac
 API=${API:-http://localhost:8080}
 USER_ID=${USER_ID:-user-selen}
 j() { python3 -c "import json,sys; d=json.load(sys.stdin); print(eval(sys.argv[1]))" "$1"; }
@@ -56,6 +63,15 @@ step "Tercih güncelle (KVKK rızası olmadan → 400 beklenir)"
 code=$(curl -s -o /dev/null -w '%{http_code}' -X PUT "$API/api/users/$USER_ID/preferences" -H 'content-type: application/json' \
   -d '{"allergies":["sut"],"severe":false,"likes":{},"consent":false}')
 echo "HTTP $code"; [ "$code" = 400 ]
+
+if [ "$CUTOFF" = off ]; then
+  step "Cut-off atlandı (off) — hafta tercih döneminde kalıyor"
+  curl -fsS "$API/api/weeks/current" | j 'd["week"]["id"] + " " + d["week"]["status"]'
+  step "MCLP (k=1)"
+  curl -fsS -X POST "$API/api/geo/mclp?k=1&ring=4" | j 'd["status"] + " seçilen=" + str([s["id"] for s in d["selected"]]) + " kapsanmayan " + str(d["uncoveredWeightBefore"]) + "→" + str(d["uncoveredWeightAfter"])'
+  echo; echo "✓ duman testi tamam (cut-off yok)"
+  exit 0
+fi
 
 step "Cut-off: kilitle → işler kuyrukta"
 curl -fsS -X POST "$API/api/weeks/current/lock" | j 'd'
