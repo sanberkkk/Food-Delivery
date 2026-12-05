@@ -1,4 +1,4 @@
-import { ApiDown, PageHead, Panel } from "@/components/ui";
+import { ApiDown, Panel, StepHead } from "@/components/ui";
 import { SubscriptionForm } from "@/components/v1/SubscriptionForm";
 import { auth, load, v1 } from "@/lib/v1/client";
 
@@ -8,11 +8,11 @@ export default async function SubscriptionPage() {
 
   return (
     <>
-      <PageHead title="Abonelik günleri">
-        Hafta içi hangi günlerde yemek almak istediğinizi seçin. Her seçili gün için bir öğün planlanır.
-      </PageHead>
+      <StepHead step={3} title="Abonelik günlerin">
+        Hafta içi hangi günlerde yemek istediğini seç. Her seçili gün için bir öğün planlanır.
+      </StepHead>
       {!result.data.editable && (
-        <Panel className="border-l-4 border-[#d4a054] py-4">
+        <Panel className="bg-honey-soft py-4">
           <p className="text-sm">Bu haftanın siparişleri kilitlendi. Takviminizi bir sonraki tercih penceresinde değiştirebilirsiniz.</p>
         </Panel>
       )}

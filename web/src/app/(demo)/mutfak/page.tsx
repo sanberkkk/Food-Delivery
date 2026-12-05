@@ -25,9 +25,9 @@ export default async function KitchenPage() {
           <Panel key={hub.hubId}>
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <p className="text-xs uppercase tracking-wide text-[#7a6456]">{hub.neighborhood}</p>
-                <h2 className="font-[family-name:var(--font-display)] text-2xl">{hub.name}</h2>
-                <p className="mt-1 text-sm text-[#5c4639]">
+                <p className="text-xs uppercase tracking-wide text-muted">{hub.neighborhood}</p>
+                <h2 className="font-display font-semibold tracking-tight text-2xl">{hub.name}</h2>
+                <p className="mt-1 text-sm text-ink-2">
                   {hub.users} abone · günlük kapasite {hub.dailyCapacity} · haftalık menü {hub.weekMenu.length} çeşit
                 </p>
               </div>
@@ -39,12 +39,12 @@ export default async function KitchenPage() {
             </div>
             <div className="mt-4 grid gap-3 md:grid-cols-5">
               {hub.days.map((d) => (
-                <div key={d.day.day} className="rounded-2xl bg-[#f6efe4] p-3">
-                  <p className="text-xs uppercase tracking-wide text-[#7a6456]">
+                <div key={d.day.day} className="rounded-2xl bg-surface-2 p-3">
+                  <p className="text-xs uppercase tracking-wide text-muted">
                     {d.day.name} · {d.total}/{hub.dailyCapacity}
                   </p>
-                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#e6d5c3]">
-                    <div className="h-full bg-[#6b7f3b]" style={{ width: `${Math.min(100, (100 * d.total) / hub.dailyCapacity)}%` }} />
+                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-line">
+                    <div className="h-full bg-ink" style={{ width: `${Math.min(100, (100 * d.total) / hub.dailyCapacity)}%` }} />
                   </div>
                   <ul className="mt-2 space-y-1 text-sm">
                     {d.items.map((i) => (
